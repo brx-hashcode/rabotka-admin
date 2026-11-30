@@ -162,7 +162,25 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
     }));
   };
 
+  // A mission is paid per task/hour/day/month; any other type (a contract)
+  // per month or year only — the backend refuses the rest.
+  const isMission = !form.employmentType || form.employmentType === "MISSION";
+  const flowAllowed = (type: string, flow: string) =>
+    !flow ||
+    (type === "MISSION"
+      ? ["TASK", "HOURLY", "DAILY", "MONTHLY"]
+      : ["MONTHLY", "YEARLY"]
+    ).includes(flow);
+
   const updateField = (field: keyof FormData, value: string) => {
+    if (field === "employmentType") {
+      setForm((prev) => ({
+        ...prev,
+        employmentType: value,
+        paymentFlow: flowAllowed(value, prev.paymentFlow) ? prev.paymentFlow : "",
+      }));
+      return;
+    }
     // Clearing the price clears the frequency with it — a cadence attached to
     // no number is meaningless, and the Payment Flow select unmounts anyway.
     if (field === "amount" && (value.trim() === "" || Number(value) <= 0)) {
@@ -408,10 +426,15 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
                   <SelectValue placeholder="Select frequency" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="TASK">Per task</SelectItem>
-                  <SelectItem value="HOURLY">Hourly</SelectItem>
-                  <SelectItem value="DAILY">Daily</SelectItem>
+                  {isMission && (
+                    <>
+                      <SelectItem value="TASK">Per task</SelectItem>
+                      <SelectItem value="HOURLY">Hourly</SelectItem>
+                      <SelectItem value="DAILY">Daily</SelectItem>
+                    </>
+                  )}
                   <SelectItem value="MONTHLY">Monthly</SelectItem>
+                  {!isMission && <SelectItem value="YEARLY">Yearly</SelectItem>}
                 </SelectContent>
               </Select>
               <p className="text-muted-foreground text-[11px]">

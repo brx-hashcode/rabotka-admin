@@ -43,6 +43,8 @@ function getPaymentFlowBadgeClass(flow: string): string {
       return "bg-purple-600 text-white border-transparent";
     case "MONTHLY":
       return "bg-teal-600 text-white border-transparent";
+    case "YEARLY":
+      return "bg-emerald-700 text-white border-transparent";
     default:
       return "bg-muted text-muted-foreground border-border";
   }

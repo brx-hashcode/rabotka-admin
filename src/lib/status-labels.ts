@@ -49,6 +49,7 @@ export const PAYMENT_FLOW_LABELS: Record<string, string> = {
   HOURLY: "Hourly",
   DAILY: "Daily",
   MONTHLY: "Monthly",
+  YEARLY: "Yearly",
 } as const;
 
 export const APPLICATION_STATUS_LABELS: Record<string, string> = {
