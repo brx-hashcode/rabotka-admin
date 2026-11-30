@@ -40,6 +40,7 @@ export type AdminApplicationPenaltyItem = {
 export type AdminApplicationDetailResponse = AdminApplicationListItem & {
   jobScheduledAt: string;
   jobAmount: number;
+  jobCurrency: string;
   jobAddress: string;
   jobPaymentFlow: string;
   jobStatus: string;

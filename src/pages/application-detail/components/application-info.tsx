@@ -1,3 +1,4 @@
+import { formatOfferPay } from "#/lib/utils";
 import type { AdminApplicationDetailResponse } from "#/lib/api/applications-controller";
 import { getApplicationStatusLabel } from "#/lib/status-labels";
 
@@ -56,7 +57,7 @@ export function ApplicationInfo({ application }: Readonly<Props>) {
 
           <div className="space-y-1.5">
             <FieldLabel>Job Amount</FieldLabel>
-            <FieldValue>{formatAmount(application.jobAmount)}</FieldValue>
+            <FieldValue>{formatOfferPay(application.jobAmount, application.jobCurrency)}</FieldValue>
           </div>
 
           <div className="space-y-1.5">

@@ -1,3 +1,4 @@
+import { formatOfferPay } from "#/lib/utils";
 import type { AdminPenaltyDetailResponse } from "#/lib/api/penalties-controller";
 import {
   getApplicationStatusLabel,
@@ -86,8 +87,8 @@ export function PenaltyInfo({ penalty }: Readonly<Props>) {
           <div className="space-y-1.5">
             <FieldLabel>Job Status</FieldLabel>
             <div className="mt-0.5">
-              <Badge className={getJobStatusBadgeClass(penalty.jobStatus)}>
-                {getJobOfferStatusLabel(penalty.jobStatus)}
+              <Badge className={getJobStatusBadgeClass(penalty.jobStatus ?? "")}>
+                {getJobOfferStatusLabel(penalty.jobStatus ?? "")}
               </Badge>
             </div>
           </div>
@@ -95,8 +96,8 @@ export function PenaltyInfo({ penalty }: Readonly<Props>) {
           <div className="space-y-1.5">
             <FieldLabel>Application Status</FieldLabel>
             <div className="mt-0.5">
-              <Badge className={getAppStatusBadgeClass(penalty.applicationStatus)}>
-                {getApplicationStatusLabel(penalty.applicationStatus)}
+              <Badge className={getAppStatusBadgeClass(penalty.applicationStatus ?? "")}>
+                {getApplicationStatusLabel(penalty.applicationStatus ?? "")}
               </Badge>
             </div>
           </div>
@@ -110,7 +111,11 @@ export function PenaltyInfo({ penalty }: Readonly<Props>) {
 
           <div className="space-y-1.5">
             <FieldLabel>Job Amount</FieldLabel>
-            <FieldValue>{formatAmount(penalty.jobAmount)}</FieldValue>
+            <FieldValue>
+              {penalty.jobAmount == null
+                ? "\u2014"
+                : formatOfferPay(penalty.jobAmount, penalty.jobCurrency)}
+            </FieldValue>
           </div>
 
           <div className="space-y-1.5">

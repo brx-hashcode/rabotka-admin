@@ -1,3 +1,4 @@
+import { formatOfferPay } from "#/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { getCommonColumns, ProfileCell } from "#/components/table";
@@ -122,7 +123,7 @@ const jobDataColumns: ColumnDef<JobOffer, unknown>[] = [
 
       return (
         <span className="text-sm font-medium">
-          {amount.toLocaleString()} FCFA
+          {formatOfferPay(amount, row.original.currency)}
         </span>
       );
     },
