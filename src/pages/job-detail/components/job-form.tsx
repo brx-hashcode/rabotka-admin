@@ -1,3 +1,4 @@
+import { isCfaCurrency, offerCurrencyLabel } from "#/lib/utils";
 import { useState, useEffect } from "react";
 import { Checkbox } from "#/components/ui/checkbox";
 import {
@@ -380,9 +381,11 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel>Amount (FCFA)</FieldLabel>
+            <FieldLabel>Amount ({offerCurrencyLabel(job.currency)})</FieldLabel>
             <Input
               type="number"
+              step={isCfaCurrency(job.currency) ? 1 : 0.01}
+              min={0}
               value={form.amount}
               onChange={(e) => updateField("amount", e.target.value)}
               placeholder="Leave empty if no fixed price"

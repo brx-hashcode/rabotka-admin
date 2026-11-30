@@ -1,3 +1,4 @@
+import { formatOfferPay } from "#/lib/utils";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { format, formatDistanceToNow } from "date-fns";
@@ -140,7 +141,7 @@ export function JobSummary({ job }: Readonly<Props>) {
                 <>
                   {job.amount != null && (
                     <span className="tabular-nums">
-                      {job.amount.toLocaleString("fr-FR")} FCFA
+                      {formatOfferPay(job.amount, job.currency)}
                     </span>
                   )}
                   {job.paymentFlow && (

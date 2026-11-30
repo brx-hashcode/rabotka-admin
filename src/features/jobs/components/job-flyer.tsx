@@ -1,3 +1,4 @@
+import { formatOfferPay } from "#/lib/utils";
 import { forwardRef } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -45,6 +46,7 @@ export type JobFlyerData = {
   readonly reference: string;
   readonly employmentType: EmploymentTypeValue;
   readonly amount: number | null;
+  readonly currency?: string | null;
   readonly paymentFlow: string | null;
   readonly address: string | null;
   readonly city: string | null;
@@ -52,8 +54,6 @@ export type JobFlyerData = {
   readonly quantity: number;
   readonly createdAt: string;
 };
-
-const XAF = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
 /** Punctuation and whitespace a truncated fragment should not end on. */
 const TRAILING_PUNCTUATION = new Set([",", ";", ":", ".", " ", "\t", "\n", "\r"]);
@@ -65,9 +65,13 @@ const TRAILING_PUNCTUATION = new Set([",", ";", ":", ".", " ", "\t", "\n", "\r"]
  * table applies, and what the client renders as «À négocier». A flyer has no
  * room to explain that, so an unpriced offer falls back to the location.
  */
-function payLabel(amount: number | null, paymentFlow: string | null): string | null {
+function payLabel(
+  amount: number | null,
+  paymentFlow: string | null,
+  currency: string | null | undefined,
+): string | null {
   if (amount == null || amount <= 0) return null;
-  const figure = `${XAF.format(amount)} XAF`;
+  const figure = formatOfferPay(amount, currency);
   // «À négocier par mois» is not a rate: the cadence only qualifies a real
   // figure, so it goes when the figure does. The early return above already
   // enforces that — this only has to handle an unknown or absent flow.
@@ -361,7 +365,7 @@ export const JobFlyer = forwardRef<
                 a flyer. Unpriced offers still show where the work is, and
                 locationLabel() now guarantees that fits on one line. */}
             <Pill>
-              {payLabel(job.amount, job.paymentFlow) ?? locationLabel(job)}
+              {payLabel(job.amount, job.paymentFlow, job.currency) ?? locationLabel(job)}
             </Pill>
           </div>
 
