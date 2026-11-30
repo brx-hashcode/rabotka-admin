@@ -3,6 +3,7 @@ import { Checkbox } from "#/components/ui/checkbox";
 import {
   EMPLOYMENT_TYPE_LABELS,
   EMPLOYMENT_TYPE_VALUES,
+  requiresClosingDate,
   type EmploymentTypeValue,
 } from "#/lib/employment-type";
 import { GeoCombobox } from "#/components/geo-combobox";
@@ -132,6 +133,10 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
   const isDirty = (Object.keys(form) as (keyof FormData)[]).some(
     (k) => form[k] !== initialForm[k],
   );
+  // A mission's date is when it happens; a CDI, CDD or stage may carry an
+  // application deadline or none.
+  const needsDate = requiresClosingDate(form.employmentType);
+  const missingDate = needsDate && !form.scheduledAt;
 
   const countries = useCountries();
   const cities = useCities(form.countryCode || null);
@@ -340,16 +345,25 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel>Closing date</FieldLabel>
+            <FieldLabel>
+              {needsDate ? "Mission date" : "Application deadline"}
+            </FieldLabel>
             <Input
               type="datetime-local"
               value={form.scheduledAt}
               onChange={(e) => updateField("scheduledAt", e.target.value)}
               disabled={disabled}
             />
-            <p className="text-muted-foreground text-xs">
-              When the offer stops accepting applications. Only a MISSION needs
-              one — clear it for a CDI, CDD or stage.
+            <p
+              className={
+                missingDate
+                  ? "text-destructive text-xs"
+                  : "text-muted-foreground text-xs"
+              }
+            >
+              {needsDate
+                ? "Required for a mission: when it takes place."
+                : "Optional. After it, no new applications are accepted; a business's offer keeps its candidates and stays open until the business closes it."}
             </p>
           </div>
 
@@ -422,7 +436,7 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
           <div className="mt-6 flex justify-end">
             <Button
               onClick={handleSave}
-              disabled={!isDirty || isSaving}
+              disabled={!isDirty || isSaving || missingDate}
               className="shrink-0"
             >
               {isSaving ? "Saving..." : "Save Changes"}

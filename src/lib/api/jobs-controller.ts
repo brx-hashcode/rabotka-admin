@@ -9,7 +9,7 @@ export type AdminJobOfferListItem = {
   category: { id: string; name: string } | null;
   description: string;
   employmentType: EmploymentTypeValue;
-  /** Null for a CDI, CDD or stage — only a mission has a closing date. */
+  /** Required for a mission (when it happens); an optional application deadline otherwise. */
   scheduledAt: string | null;
   amount: number | null;
   paymentFlow: string | null;

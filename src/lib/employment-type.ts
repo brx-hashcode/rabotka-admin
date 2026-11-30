@@ -35,8 +35,8 @@ export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentTypeValue, string> = {
 };
 
 /**
- * Only a one-off mission carries a closing date. A CDI, CDD or stage has no
- * date, so the column renders "—" and the form lets the field be cleared.
+ * A one-off mission must have a date: when it takes place. A CDI, CDD or stage
+ * may carry an application deadline or none (the column then renders "—").
  */
 export function requiresClosingDate(
   type: EmploymentTypeValue | string | null | undefined,
