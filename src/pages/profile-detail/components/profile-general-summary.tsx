@@ -2,6 +2,7 @@ import type { AdminProfileDetailResponse } from "#/lib/api/profiles-controller";
 import {
   getAccountStatusLabel,
   getVerificationStatusLabel,
+  getProfileTypeLabel,
   getReferralStatusBadgeClass,
   PENALTY_PAYMENT_STATUS_LABELS,
   REFERRAL_STATUS_LABELS,
@@ -114,6 +115,26 @@ export function ProfileGeneralSummary({ profile }: Readonly<Props>) {
         <CardContent>
           <div className="space-y-4 text-sm">
             <Row label="Member since">{formatDate(profile.createdAt)}</Row>
+
+            {/* Same person, same number: one worker and one employer account
+                at most. Each is its own profile, so the admin jumps between
+                them rather than seeing them merged. */}
+            {profile.otherAccounts?.map((other) => (
+              <Row key={other.id} label="Other account">
+                <span className="flex items-center gap-2">
+                  <Link
+                    to="/profiles/$profileId"
+                    params={{ profileId: other.id }}
+                    className="hover:underline"
+                  >
+                    {getProfileTypeLabel(other.profileType)} account
+                  </Link>
+                  <Badge className={getStatusBadgeClass(other.status)}>
+                    {getAccountStatusLabel(other.status)}
+                  </Badge>
+                </span>
+              </Row>
+            ))}
 
             {/* Who brought this person in, and whether that parrainage ever
                 paid. The status matters as much as the name: "referred by X"
