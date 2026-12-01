@@ -179,6 +179,18 @@ export class AdminJobOffersController extends AdminBaseController {
     return this.patch<AdminJobOfferDetailResponse>(url, { status });
   }
 
+  /**
+   * Closes the offer for good: the hired workers' missions end, rating opens
+   * on both sides and whoever is still waiting is turned down.
+   */
+  async completeJobOffer(id: string): Promise<{ ok: true }> {
+    const url = this.createURL(
+      `/admin/job-offers/${id}/complete`,
+      new URLSearchParams(),
+    );
+    return this.post<{ ok: true }>(url, {});
+  }
+
   async deleteJobOffer(id: string): Promise<{ success: boolean }> {
     const url = this.createURL(
       `/admin/job-offers/${id}`,
@@ -243,3 +255,16 @@ export const getJobOfferById = controller.getById.bind(controller);
 export const updateJobOffer = controller.updateJobOffer.bind(controller);
 export const updateJobOfferStatus = controller.updateJobOfferStatus.bind(controller);
 export const deleteJobOffer = controller.deleteJobOffer.bind(controller);
+export const completeJobOffer = controller.completeJobOffer.bind(controller);
+
+/**
+ * Someone may have been hired and the offer is not closed yet. The backend
+ * still refuses an offer nobody was hired on, and says so.
+ */
+export function canCompleteJobOffer(status: string | undefined): boolean {
+  return (
+    status === "PARTIALLY_FILLED" ||
+    status === "FILLED" ||
+    status === "IN_PROGRESS"
+  );
+}

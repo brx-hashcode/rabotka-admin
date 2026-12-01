@@ -3,6 +3,7 @@ import {
   IconPlayerPlay,
   IconPlayerPause,
   IconBan,
+  IconCircleCheck,
   IconTrash,
   IconChevronDown,
   IconRestore,
@@ -10,7 +11,10 @@ import {
 import { format } from "date-fns";
 
 import { useJobDetail } from "#/hooks/use-job-detail";
-import type { AdminUpdateJobOfferParams } from "#/lib/api/jobs-controller";
+import {
+  canCompleteJobOffer,
+  type AdminUpdateJobOfferParams,
+} from "#/lib/api/jobs-controller";
 
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
@@ -47,6 +51,8 @@ export default function JobDetailPage({
     isUpdating,
     updateStatus,
     isUpdatingStatus,
+    completeJob,
+    isCompleting,
     deleteJob,
     isDeleting,
     restoreJob,
@@ -55,6 +61,7 @@ export default function JobDetailPage({
 
   const [activateOpen, setActivateOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -78,6 +85,7 @@ export default function JobDetailPage({
       job?.status === "FILLED",
     [job?.status],
   );
+  const canComplete = canCompleteJobOffer(job?.status);
   const canCancel = useMemo(
     () =>
       job != null &&
@@ -170,6 +178,13 @@ export default function JobDetailPage({
                     Deactivate
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    disabled={!canComplete}
+                    onClick={() => canComplete && setCompleteOpen(true)}
+                  >
+                    <IconCircleCheck className="size-4" />
+                    Mark as completed
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
                     disabled={!canCancel}
                     onClick={() => canCancel && setCancelOpen(true)}
                   >
@@ -254,6 +269,17 @@ export default function JobDetailPage({
         }
         isPending={isUpdatingStatus}
         variant="destructive"
+      />
+
+      <ConfirmDialog
+        open={completeOpen}
+        onOpenChange={setCompleteOpen}
+        title="Mark job offer as completed"
+        description="The hired workers' missions are closed and both sides can rate each other. Applicants still waiting are turned down and notified. This cannot be undone."
+        actionLabel="Mark as completed"
+        onConfirm={() => completeJob().then(() => setCompleteOpen(false))}
+        isPending={isCompleting}
+        variant="default"
       />
 
       <ConfirmDialog
