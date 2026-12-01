@@ -4,6 +4,7 @@ import {
   getJobOfferById,
   updateJobOffer,
   updateJobOfferStatus,
+  completeJobOffer,
   deleteJobOffer,
   bulkRestoreJobOffers,
   type AdminJobOfferDetailResponse,
@@ -14,6 +15,13 @@ import { friendlyError } from "#/lib/api/friendly-error";
 export function useJobDetail(jobId: string) {
   const queryClient = useQueryClient();
   const queryKey = ["admin", "job-offers", jobId];
+  // The list is cached under "jobs", this page under "job-offers": a change
+  // here must refresh both.
+  const invalidateJobs = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin", "jobs"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "job-offers"] }),
+    ]);
 
   const query = useQuery<AdminJobOfferDetailResponse>({
     queryKey,
@@ -36,7 +44,7 @@ export function useJobDetail(jobId: string) {
   const deleteMutation = useMutation({
     mutationFn: () => deleteJobOffer(jobId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "job-offers"] });
+      invalidateJobs();
       toast.success("Job offer deleted successfully");
     },
     onError: (error) => {
@@ -48,7 +56,7 @@ export function useJobDetail(jobId: string) {
   const restoreMutation = useMutation({
     mutationFn: () => bulkRestoreJobOffers([jobId]),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "job-offers"] });
+      invalidateJobs();
       toast.success("Job offer restored");
     },
     onError: (error) => {
@@ -58,12 +66,25 @@ export function useJobDetail(jobId: string) {
 
   const updateStatusMutation = useMutation({
     mutationFn: (status: string) => updateJobOfferStatus(jobId, status),
-    onSuccess: (data) => {
-      queryClient.setQueryData<AdminJobOfferDetailResponse>(queryKey, data);
+    // The status route answers with a list item (no applications), so it must
+    // not replace the detail in the cache: refetch instead.
+    onSuccess: () => {
+      invalidateJobs();
       toast.success("Job offer status updated");
     },
     onError: () => {
       toast.error("Failed to update job offer status");
+    },
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: () => completeJobOffer(jobId),
+    onSuccess: () => {
+      invalidateJobs();
+      toast.success("Job offer completed");
+    },
+    onError: (error) => {
+      toast.error(friendlyError(error, "Couldn't complete this job. Try again."));
     },
   });
 
@@ -77,6 +98,8 @@ export function useJobDetail(jobId: string) {
     isUpdating: updateMutation.isPending,
     updateStatus: updateStatusMutation.mutateAsync,
     isUpdatingStatus: updateStatusMutation.isPending,
+    completeJob: completeMutation.mutateAsync,
+    isCompleting: completeMutation.isPending,
     deleteJob: deleteMutation.mutateAsync,
     isDeleting: deleteMutation.isPending,
     restoreJob: restoreMutation.mutateAsync,
