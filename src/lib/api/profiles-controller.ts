@@ -271,6 +271,18 @@ export type AdminProfileDetailResponse = AdminProfileListItem & {
     threshold: number;
     windowDays: number;
   } | null;
+  /**
+   * The person's other live account on the same WhatsApp number (none, or the
+   * one of the other type). Absent from an older API.
+   */
+  otherAccounts?: AdminOtherAccount[];
+};
+
+export type AdminOtherAccount = {
+  id: string;
+  profileType: string;
+  status: string;
+  createdAt: string;
 };
 
 export type AdminUpdateProfileParams = {
