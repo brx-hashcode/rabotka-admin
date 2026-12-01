@@ -1,3 +1,4 @@
+import { formatOfferPay } from "#/lib/utils";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useQuery } from "@tanstack/react-query";
 
@@ -64,7 +65,7 @@ const columns: ColumnDef<AdminJobOfferListItem>[] = [
 
       return (
         <span className="text-sm font-medium">
-          {amount.toLocaleString()} FCFA
+          {formatOfferPay(amount, row.original.currency)}
         </span>
       );
     },

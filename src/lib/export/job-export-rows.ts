@@ -27,6 +27,7 @@ export const JOB_EXPORT_HEADERS = [
   "Status",
   "Payment",
   "Amount",
+  "Currency",
   "Qty",
   // Location
   "Address",
@@ -101,6 +102,7 @@ export function jobItemsToStringRows(
     j.status ?? "",
     j.paymentFlow ?? "",
     j.amount == null ? "" : String(j.amount),
+    j.currency ?? "XAF",
     String(j.quantity ?? ""),
     j.address ?? "",
     j.city ?? "",
@@ -158,6 +160,7 @@ export function jobItemsToTypedRows(
     j.status ?? "",
     j.paymentFlow ?? "",
     j.amount,
+    j.currency ?? "XAF",
     j.quantity ?? null,
     j.address ?? "",
     j.city ?? "",

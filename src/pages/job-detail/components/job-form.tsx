@@ -1,8 +1,10 @@
+import { isCfaCurrency, offerCurrencyLabel } from "#/lib/utils";
 import { useState, useEffect } from "react";
 import { Checkbox } from "#/components/ui/checkbox";
 import {
   EMPLOYMENT_TYPE_LABELS,
   EMPLOYMENT_TYPE_VALUES,
+  requiresClosingDate,
   type EmploymentTypeValue,
 } from "#/lib/employment-type";
 import { GeoCombobox } from "#/components/geo-combobox";
@@ -132,6 +134,10 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
   const isDirty = (Object.keys(form) as (keyof FormData)[]).some(
     (k) => form[k] !== initialForm[k],
   );
+  // A mission's date is when it happens; a CDI, CDD or stage may carry an
+  // application deadline or none.
+  const needsDate = requiresClosingDate(form.employmentType);
+  const missingDate = needsDate && !form.scheduledAt;
 
   const countries = useCountries();
   const cities = useCities(form.countryCode || null);
@@ -156,7 +162,25 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
     }));
   };
 
+  // A mission is paid per task/hour/day/month; any other type (a contract)
+  // per month or year only — the backend refuses the rest.
+  const isMission = !form.employmentType || form.employmentType === "MISSION";
+  const flowAllowed = (type: string, flow: string) =>
+    !flow ||
+    (type === "MISSION"
+      ? ["TASK", "HOURLY", "DAILY", "MONTHLY"]
+      : ["MONTHLY", "YEARLY"]
+    ).includes(flow);
+
   const updateField = (field: keyof FormData, value: string) => {
+    if (field === "employmentType") {
+      setForm((prev) => ({
+        ...prev,
+        employmentType: value,
+        paymentFlow: flowAllowed(value, prev.paymentFlow) ? prev.paymentFlow : "",
+      }));
+      return;
+    }
     // Clearing the price clears the frequency with it — a cadence attached to
     // no number is meaningless, and the Payment Flow select unmounts anyway.
     if (field === "amount" && (value.trim() === "" || Number(value) <= 0)) {
@@ -340,16 +364,25 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel>Closing date</FieldLabel>
+            <FieldLabel>
+              {needsDate ? "Mission date" : "Application deadline"}
+            </FieldLabel>
             <Input
               type="datetime-local"
               value={form.scheduledAt}
               onChange={(e) => updateField("scheduledAt", e.target.value)}
               disabled={disabled}
             />
-            <p className="text-muted-foreground text-xs">
-              When the offer stops accepting applications. Only a MISSION needs
-              one — clear it for a CDI, CDD or stage.
+            <p
+              className={
+                missingDate
+                  ? "text-destructive text-xs"
+                  : "text-muted-foreground text-xs"
+              }
+            >
+              {needsDate
+                ? "Required for a mission: when it takes place."
+                : "Optional. After it, no new applications are accepted; a business's offer keeps its candidates and stays open until the business closes it."}
             </p>
           </div>
 
@@ -366,9 +399,11 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel>Amount (FCFA)</FieldLabel>
+            <FieldLabel>Amount ({offerCurrencyLabel(job.currency)})</FieldLabel>
             <Input
               type="number"
+              step={isCfaCurrency(job.currency) ? 1 : 0.01}
+              min={0}
               value={form.amount}
               onChange={(e) => updateField("amount", e.target.value)}
               placeholder="Leave empty if no fixed price"
@@ -391,10 +426,15 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
                   <SelectValue placeholder="Select frequency" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="TASK">Per task</SelectItem>
-                  <SelectItem value="HOURLY">Hourly</SelectItem>
-                  <SelectItem value="DAILY">Daily</SelectItem>
+                  {isMission && (
+                    <>
+                      <SelectItem value="TASK">Per task</SelectItem>
+                      <SelectItem value="HOURLY">Hourly</SelectItem>
+                      <SelectItem value="DAILY">Daily</SelectItem>
+                    </>
+                  )}
                   <SelectItem value="MONTHLY">Monthly</SelectItem>
+                  {!isMission && <SelectItem value="YEARLY">Yearly</SelectItem>}
                 </SelectContent>
               </Select>
               <p className="text-muted-foreground text-[11px]">
@@ -422,7 +462,7 @@ export function JobForm({ job, onSave, isSaving, disabled }: Readonly<Props>) {
           <div className="mt-6 flex justify-end">
             <Button
               onClick={handleSave}
-              disabled={!isDirty || isSaving}
+              disabled={!isDirty || isSaving || missingDate}
               className="shrink-0"
             >
               {isSaving ? "Saving..." : "Save Changes"}

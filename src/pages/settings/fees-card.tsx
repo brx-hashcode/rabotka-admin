@@ -703,9 +703,11 @@ export function FeesCard() {
         <p className="text-muted-foreground mb-4 text-xs">
           Prices are set in FCFA. A network outside the CFA zone (DRC, Kenya,
           Rwanda…) is charged in its own currency: the price is converted at
-          the day&apos;s rate, refreshed every 6 hours, then rounded to the
-          nearest clean figure. With 2 significant digits 1 000 FCFA is $1.70;
-          with 1 it is $2. XAF and XOF are never converted.
+          the day&apos;s rate, refreshed every 6 hours, then rounded. A
+          currency with cents ($…) is charged in half units, rounded up: cents
+          up to .50 make .50, above it the next unit ($1.20 → $1.50, $1.70 →
+          $2). A currency without cents (CDF, KES…) is rounded to the nearest
+          clean figure. XAF and XOF are never converted.
         </p>
         <div className="mb-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -715,7 +717,7 @@ export function FeesCard() {
               onChange={(v) => set("payment.fx_significant_digits", v)}
               min={1}
               max={6}
-              hint="1 rounds coarsely ($2), 2 stays within about 5 % ($1.70)."
+              hint="For currencies without cents: 1 rounds coarsely (3 974 CDF → 4 000), 2 stays within about 5 %."
             />
           </div>
           <div className="space-y-1.5">

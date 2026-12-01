@@ -27,6 +27,7 @@ export type AdminPenaltyDetailResponse = AdminPenaltyListItem & {
   jobOfferId: string | null;
   jobScheduledAt: string | null;
   jobAmount: number | null;
+  jobCurrency: string | null;
   jobAddress: string | null;
   jobPaymentFlow: string | null;
   jobStatus: string | null;
