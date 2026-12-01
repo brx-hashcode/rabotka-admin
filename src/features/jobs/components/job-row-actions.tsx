@@ -6,6 +6,7 @@ import {
   IconPlayerPlay,
   IconPlayerPause,
   IconBan,
+  IconCircleCheck,
   IconTrash,
 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -20,6 +21,8 @@ import {
 import { ConfirmDialog } from "#/features/team/components/confirm-dialog";
 import type { AdminJobOfferListItem } from "#/lib/api/jobs-controller";
 import {
+  canCompleteJobOffer,
+  completeJobOffer,
   updateJobOfferStatus,
   deleteJobOffer,
 } from "#/lib/api/jobs-controller";
@@ -37,11 +40,16 @@ export function JobRowActions({ job }: JobRowActionsProps) {
 
   const [activateOpen, setActivateOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
+  // The list is cached under "jobs", the job page under "job-offers".
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["admin", "job-offers"] });
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin", "jobs"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "job-offers"] }),
+    ]);
 
   const activateMutation = useMutation({
     mutationFn: () => updateJobOfferStatus(job.id, "ACTIVE"),
@@ -61,6 +69,16 @@ export function JobRowActions({ job }: JobRowActionsProps) {
       invalidate();
     },
     onError: (error) => toast.error(friendlyError(error, "Couldn't update this job. Try again.")),
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: () => completeJobOffer(job.id),
+    onSuccess: () => {
+      setCompleteOpen(false);
+      toast.success("Job offer completed.");
+      invalidate();
+    },
+    onError: (error) => toast.error(friendlyError(error, "Couldn't complete this job. Try again.")),
   });
 
   const cancelMutation = useMutation({
@@ -91,6 +109,7 @@ export function JobRowActions({ job }: JobRowActionsProps) {
     job.status === "ACTIVE" ||
     job.status === "PARTIALLY_FILLED" ||
     job.status === "FILLED";
+  const canComplete = canCompleteJobOffer(job.status);
   const canCancel =
     job.status !== "CANCELLED" &&
     job.status !== "COMPLETED" &&
@@ -134,6 +153,13 @@ export function JobRowActions({ job }: JobRowActionsProps) {
                 Deactivate
               </DropdownMenuItem>
               <DropdownMenuItem
+                disabled={!canComplete}
+                onClick={() => canComplete && setCompleteOpen(true)}
+              >
+                <IconCircleCheck className="size-4" />
+                Mark as completed
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 disabled={!canCancel}
                 onClick={() => canCancel && setCancelOpen(true)}
               >
@@ -174,6 +200,16 @@ export function JobRowActions({ job }: JobRowActionsProps) {
         onConfirm={() => deactivateMutation.mutate()}
         isPending={deactivateMutation.isPending}
         variant="destructive"
+      />
+      <ConfirmDialog
+        open={completeOpen}
+        onOpenChange={setCompleteOpen}
+        title="Mark job offer as completed"
+        description="The hired workers' missions are closed and both sides can rate each other. Applicants still waiting are turned down and notified. This cannot be undone."
+        actionLabel="Mark as completed"
+        onConfirm={() => completeMutation.mutate()}
+        isPending={completeMutation.isPending}
+        variant="default"
       />
       <ConfirmDialog
         open={cancelOpen}
