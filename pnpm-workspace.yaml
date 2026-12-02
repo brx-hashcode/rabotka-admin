@@ -7,3 +7,14 @@ allowBuilds:
   esbuild: true
   msw: true
   sharp: true
+
+# Versions corrigées forcées sur des dépendances transitives dont le parent
+# épingle une version vulnérable. Chacune est notée avec son parent, pour qu'on
+# sache quand la retirer : dès que le parent monte de lui-même, l'override
+# devient inutile et doit disparaître.
+overrides:
+  # ws@8.18.3 <- engine.io-client@6.6.4 <- socket.io-client, qui l'épingle en
+  # ~8.18.3 (la 6.6.8 passe en ~8.21.0, encore vulnérable). Même majeure ; dans
+  # le navigateur engine.io-client utilise le WebSocket natif, pas ws. À retirer
+  # quand engine.io-client accepte ws >= 8.23.
+  engine.io-client>ws: ^8.23.0
