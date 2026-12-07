@@ -312,29 +312,72 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
   const [text, setText] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Where the thread stood when the last message went out: the bot is
+  // « typing » until something is sent back after it.
+  const [awaitingFrom, setAwaitingFrom] = useState<number | null>(null);
 
   const items = messagesQuery.data?.items ?? [];
   const lastId = items.at(-1)?.id;
+  const replied =
+    awaitingFrom !== null &&
+    items.slice(awaitingFrom).some((entry) => entry.direction === "out");
+  const typing = awaitingFrom !== null && !replied;
+
+  useEffect(() => {
+    if (replied) setAwaitingFrom(null);
+  }, [replied]);
+
+  // The send only queues the message; a bot that never answers (a flow that
+  // stays silent, a crash) must not leave the dots on forever.
+  useEffect(() => {
+    if (awaitingFrom === null) return;
+    const timer = setTimeout(() => setAwaitingFrom(null), REPLY_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [awaitingFrom]);
+
+  // A new number starts with an empty composer and no pending reply.
+  useEffect(() => {
+    setText("");
+    setAwaitingFrom(null);
+  }, [number.phone]);
+
+  // Grows with the text, up to the cap set in CSS, then scrolls.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
 
   // Follow the newest message — on a new one, on switching number, and when
   // the section comes back on screen (scrolling a hidden list does nothing).
   useEffect(() => {
     if (active) scrollToBottom(sentinelRef.current);
-  }, [active, lastId, number.phone]);
+  }, [active, lastId, number.phone, typing]);
 
   const activeAccount = number.accounts.find((a) => a.active);
 
-  function handleSend() {
-    const body = text.trim();
+  function sendText(body: string, fromComposer: boolean) {
     if (!body || send.isPending) return;
+    const from = items.length;
+    // Cleared at once, like a messaging app; put back if the send fails.
+    if (fromComposer) setText("");
     send.mutate(
       { phone: number.phone, text: body },
       {
-        onSuccess: () => setText(""),
-        onError: (err) =>
-          toast.error(friendlyError(err, "Le message n'a pas pu être envoyé.")),
+        onSuccess: () => setAwaitingFrom(from),
+        onError: (err) => {
+          if (fromComposer) setText(body);
+          toast.error(friendlyError(err, "Le message n'a pas pu être envoyé."));
+        },
       },
     );
+    inputRef.current?.focus();
+  }
+
+  function handleSend() {
+    sendText(text.trim(), true);
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -397,27 +440,61 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
         ) : (
           items.map((entry) => <Bubble key={entry.id} entry={entry} />)
         )}
+        {typing && <TypingBubble />}
         <div ref={sentinelRef} />
       </div>
 
-      <div className="flex items-end gap-2 border-t p-2">
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Écrire comme ce numéro…"
-          aria-label="Écrire comme ce numéro"
-          rows={1}
-          className="max-h-40 min-h-9 resize-none"
-        />
-        <Button
-          onClick={handleSend}
-          disabled={!text.trim()}
-          loading={send.isPending}
+      <div className="space-y-2 border-t p-2">
+        <div
+          className="flex gap-1.5 overflow-x-auto"
+          role="group"
+          aria-label="Messages rapides"
         >
-          <IconSend />
-          Envoyer
-        </Button>
+          {QUICK_MESSAGES.map((quick) => (
+            <button
+              key={quick.text}
+              type="button"
+              title={quick.hint}
+              onClick={() => sendText(quick.text, false)}
+              disabled={send.isPending}
+              className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:opacity-50"
+            >
+              {quick.text}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-end gap-2">
+          <Textarea
+            ref={inputRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Écrire comme ce numéro…"
+            aria-label="Écrire comme ce numéro"
+            rows={1}
+            autoComplete="off"
+            spellCheck={false}
+            // Grammarly's badge sat on top of the text and the send button.
+            data-gramm="false"
+            data-gramm_editor="false"
+            data-enable-grammarly="false"
+            className="max-h-40 min-h-10 resize-none rounded-2xl px-4 py-2.5 leading-5"
+          />
+          <Button
+            size="icon-lg"
+            className="shrink-0 rounded-full before:rounded-full"
+            onClick={handleSend}
+            disabled={!text.trim()}
+            loading={send.isPending}
+            aria-label="Envoyer"
+            title="Envoyer (Entrée)"
+          >
+            <IconSend />
+          </Button>
+        </div>
+        <p className="text-muted-foreground px-1 text-[11px]">
+          Entrée pour envoyer · Maj + Entrée pour aller à la ligne
+        </p>
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -441,6 +518,41 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+/** How long the « … » bubble waits for the bot before giving up. */
+const REPLY_WAIT_MS = 45_000;
+
+/**
+ * The words the bot answers itself, one tap away: testing a command should
+ * not mean remembering how it is spelled.
+ */
+const QUICK_MESSAGES: { text: string; hint: string }[] = [
+  { text: "Bonjour", hint: "Premier message : salutation de VoVa" },
+  { text: "/", hint: "La carte qui ouvre l'application" },
+  { text: "support", hint: "Les coordonnées de l'équipe" },
+  { text: "Changer de compte", hint: "L'autre compte du même numéro" },
+  { text: "STOP", hint: "Arrête les annonces" },
+  { text: "Reprendre", hint: "Réactive les annonces" },
+];
+
+/** The bot is answering: three dots where its reply will land. */
+function TypingBubble() {
+  return (
+    <div
+      className="bg-card flex items-center gap-1 self-start rounded-xl rounded-bl-sm px-3 py-3 shadow-xs"
+      role="status"
+      aria-label="Le bot répond…"
+    >
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="bg-muted-foreground/60 size-1.5 animate-bounce rounded-full motion-reduce:animate-none"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
     </div>
   );
 }
