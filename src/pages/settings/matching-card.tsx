@@ -13,6 +13,7 @@ import { reindexMatching } from "#/lib/api/matching-controller";
 import { friendlyError } from "#/lib/api/friendly-error";
 
 type FormState = {
+  unverifiedCanWork: boolean;
   useEmbeddings: boolean;
   recommendationsEnabled: boolean;
   minNotificationScore: string;
@@ -26,6 +27,7 @@ type FormState = {
 };
 
 const EMPTY: FormState = {
+  unverifiedCanWork: true,
   useEmbeddings: false,
   recommendationsEnabled: true,
   // The two match scores are stored as 0–1 and shown as percentages.
@@ -57,6 +59,8 @@ export function MatchingCard() {
     if (configs.length === 0) return;
     const data = { ...EMPTY };
     for (const item of configs) {
+      if (item.key === "profiles.unverified_can_work")
+        data.unverifiedCanWork = item.value !== "false";
       if (item.key === "matching.use_embeddings")
         data.useEmbeddings = item.value === "true";
       if (item.key === "matching.recommendations_enabled")
@@ -135,6 +139,7 @@ export function MatchingCard() {
     }
 
     await saveChanges({
+      "profiles.unverified_can_work": String(form.unverifiedCanWork),
       "matching.use_embeddings": String(form.useEmbeddings),
       "matching.recommendations_enabled": String(form.recommendationsEnabled),
       "matching.min_notification_score": String(score),
@@ -180,6 +185,32 @@ export function MatchingCard() {
 
       <CardContent className="space-y-6">
         <div className="flex items-center justify-between gap-4 pt-6">
+          <div className="space-y-1">
+            <Label
+              htmlFor="unverified-can-work"
+              className="text-sm font-medium"
+            >
+              Unverified profiles can work
+            </Label>
+            <p className="text-muted-foreground text-xs">
+              People can apply, post jobs, be suggested to employers and have
+              their contact shared before their ID is checked. Verified
+              profiles keep their badge and are listed first. Turn off to
+              require a checked ID again. Businesses always need their
+              organisation approved.
+            </p>
+          </div>
+          <Switch
+            id="unverified-can-work"
+            checked={form.unverifiedCanWork}
+            onCheckedChange={(v) => set("unverifiedCanWork", v)}
+            disabled={disabled}
+          />
+        </div>
+
+        <Separator />
+
+        <div className="flex items-center justify-between gap-4">
           <div className="space-y-1">
             <Label htmlFor="use-embeddings" className="text-sm font-medium">
               Smart matching
