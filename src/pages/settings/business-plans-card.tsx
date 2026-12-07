@@ -23,6 +23,20 @@ const PACKS: { key: PackKey; label: string; unit: string }[] = [
   { key: "offer_drafts", label: "AI-written offers", unit: "offers" },
 ];
 
+/**
+ * The « Score Rabotka » of Rabotka applicants: computed from their trades,
+ * place, missions and ratings, with no model. Weights are relative.
+ */
+const RULES_FIELDS = [
+  { key: "business.rules_weight_trade", label: "Trade", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "40" },
+  { key: "business.rules_weight_experience", label: "Missions on Rabotka", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "30" },
+  { key: "business.rules_weight_location", label: "Proximity", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
+  { key: "business.rules_weight_reliability", label: "Reliability & ratings", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
+  { key: "business.rules_weight_answers", label: "Answers to the questions", hint: "Weight of the points a job sets, 0 to 100", min: 0, max: 100, placeholder: "30" },
+  { key: "business.rules_half_life_km", label: "Half-distance (km)", hint: "Proximity is 50/100 at this distance, 1 to 500", min: 1, max: 500, placeholder: "15" },
+  { key: "business.rules_missions_saturation", label: "Missions for 63/100", hint: "Missions in the trade, 1 to 50", min: 1, max: 50, placeholder: "3" },
+] as const;
+
 type FormState = {
   "business.trial_days": string;
   "business.trial_plan_code": string;
@@ -35,7 +49,8 @@ type FormState = {
   "business.cv_limit_months": string;
   "business.cv_grid_scoring": string;
   "business.cv_rescore_limit": string;
-} & Record<`business.pack_${PackKey}_${"quantity" | "price_fcfa"}`, string>;
+} & Record<(typeof RULES_FIELDS)[number]["key"], string> &
+  Record<`business.pack_${PackKey}_${"quantity" | "price_fcfa"}`, string>;
 
 const EMPTY: FormState = {
   "business.trial_days": "",
@@ -49,6 +64,13 @@ const EMPTY: FormState = {
   "business.cv_limit_months": "",
   "business.cv_grid_scoring": "false",
   "business.cv_rescore_limit": "",
+  "business.rules_weight_trade": "",
+  "business.rules_weight_experience": "",
+  "business.rules_weight_location": "",
+  "business.rules_weight_reliability": "",
+  "business.rules_weight_answers": "",
+  "business.rules_half_life_km": "",
+  "business.rules_missions_saturation": "",
   "business.pack_cv_quantity": "",
   "business.pack_cv_price_fcfa": "",
   "business.pack_offers_quantity": "",
@@ -255,6 +277,30 @@ export function BusinessPlansCard() {
               checked={form["business.cv_grid_scoring"] === "true"}
               onCheckedChange={(on) => set("business.cv_grid_scoring", on ? "true" : "false")}
             />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <FieldLabel>Score Rabotka (no AI)</FieldLabel>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {RULES_FIELDS.map((f) => (
+                <div key={f.key} className="space-y-1 rounded-lg border p-3">
+                  <span className="block text-sm font-medium">{f.label}</span>
+                  <Input
+                    type="number"
+                    min={f.min}
+                    max={f.max}
+                    aria-label={f.label}
+                    value={form[f.key]}
+                    onChange={(e) => set(f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                  />
+                  <span className="text-muted-foreground block text-xs">{f.hint}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-muted-foreground text-xs">
+              The main score of a Rabotka applicant, shown before any AI analysis. A criterion Rabotka knows nothing
+              about is left out, never counted as zero. A value out of range falls back to its default.
+            </p>
           </div>
           <div className="space-y-2 sm:col-span-2">
             <FieldLabel>Packs</FieldLabel>
