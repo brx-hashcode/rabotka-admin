@@ -5,6 +5,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Separator } from "#/components/ui/separator";
+import { WelcomeCreditsEditor } from "./welcome-credits-editor";
 import {
   Select,
   SelectContent,
@@ -33,8 +34,7 @@ type FormState = {
   "fees.contact_unlock_fee_worker": string;
   "fees.contact_unlock_expiry_hours": string;
   "fees.contact_recommendation_fee_employer": string;
-  "fees.welcome_credit_worker": string;
-  "fees.welcome_credit_employer": string;
+  "fees.welcome_credits_by_country": string;
   "fees.referral_commission_type": string;
   "fees.referral_credit_referrer": string;
   "fees.referral_credit_referee": string;
@@ -72,8 +72,7 @@ const EMPTY: FormState = {
   "fees.contact_unlock_fee_worker": "",
   "fees.contact_unlock_expiry_hours": "",
   "fees.contact_recommendation_fee_employer": "",
-  "fees.welcome_credit_worker": "",
-  "fees.welcome_credit_employer": "",
+  "fees.welcome_credits_by_country": "{}",
   "fees.referral_commission_type": "FIXED",
   "fees.referral_credit_referrer": "",
   "fees.referral_credit_referee": "",
@@ -407,25 +406,13 @@ export function FeesCard() {
         <Separator className="mb-6" />
 
         <p className="text-muted-foreground mb-4 text-xs font-semibold uppercase tracking-wider">
-          Welcome credit
+          Welcome credit, per country
         </p>
-        <div className="mb-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <FieldLabel>Welcome credit – Worker</FieldLabel>
-            <NumericInput
-              value={form["fees.welcome_credit_worker"]}
-              onChange={(v) => set("fees.welcome_credit_worker", v)}
-              suffix="FCFA"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <FieldLabel>Welcome credit – Employer</FieldLabel>
-            <NumericInput
-              value={form["fees.welcome_credit_employer"]}
-              onChange={(v) => set("fees.welcome_credit_employer", v)}
-              suffix="FCFA"
-            />
-          </div>
+        <div className="mb-6">
+          <WelcomeCreditsEditor
+            value={form["fees.welcome_credits_by_country"]}
+            onChange={(v) => set("fees.welcome_credits_by_country", v)}
+          />
         </div>
 
         <Separator className="mb-6" />
