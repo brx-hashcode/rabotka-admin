@@ -66,6 +66,7 @@ const schema = z.object({
   adminsLimit: quota,
   recruitersLimit: quota,
   reviewersLimit: quota,
+  mailboxesLimit: quota,
   includesPreselection: z.boolean(),
   priorityVisibility: z.boolean(),
   linkedinPosting: z.boolean(),
@@ -126,6 +127,15 @@ const CV_FIELDS = [
     placeholder: undefined,
     hint: "Questions to the AI about one CV. 0 = no chat.",
   },
+  {
+    name: "mailboxesLimit",
+    label: "Connected mailboxes",
+    suffix: "mailboxes",
+    min: 0,
+    max: 50,
+    placeholder: "Unlimited",
+    hint: "Mailboxes the team connects to pick CVs from e-mails, all together. Each one is read only by whoever connected it. 0 = not in this plan.",
+  },
 ] as const;
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
@@ -160,6 +170,7 @@ const EMPTY: FormInput = {
   adminsLimit: 0,
   recruitersLimit: 0,
   reviewersLimit: 0,
+  mailboxesLimit: 3,
   includesPreselection: false,
   priorityVisibility: false,
   linkedinPosting: false,
@@ -283,6 +294,8 @@ function toForm(plan: BusinessPlan): FormInput {
     adminsLimit: plan.adminsLimit ?? "",
     recruitersLimit: plan.recruitersLimit ?? "",
     reviewersLimit: plan.reviewersLimit ?? "",
+    // Absent from a backend older than the field: its default.
+    mailboxesLimit: plan.mailboxesLimit === undefined ? 3 : (plan.mailboxesLimit ?? ""),
     includesPreselection: plan.includesPreselection,
     priorityVisibility: plan.priorityVisibility,
     linkedinPosting: plan.linkedinPosting,
@@ -335,7 +348,7 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: FormValues) => {
-      const { offerDraftsPerPeriod, adminsLimit, recruitersLimit, reviewersLimit, ...rest } = values;
+      const { offerDraftsPerPeriod, adminsLimit, recruitersLimit, reviewersLimit, mailboxesLimit, ...rest } = values;
       const payload = {
         ...rest,
         description: values.description || null,
@@ -345,6 +358,7 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
         ...(isEdit && plan.offerDraftsPerPeriod === undefined ? {} : { offerDraftsPerPeriod }),
         ...(isEdit && plan.recruitersLimit === undefined ? {} : { recruitersLimit, reviewersLimit }),
         ...(isEdit && plan.adminsLimit === undefined ? {} : { adminsLimit }),
+        ...(isEdit && plan.mailboxesLimit === undefined ? {} : { mailboxesLimit }),
         ...(!isEdit && forBusiness ? { businessId: forBusiness.id } : {}),
       };
       return isEdit ? updateBusinessPlan(plan.id, payload) : createBusinessPlan(payload);

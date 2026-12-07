@@ -214,6 +214,8 @@ export function PlanCard({ plan, canManage }: Readonly<PlanCardProps>) {
                   <span className="block text-xs">
                     {plan.cvBatchMax} per upload · {plan.cvFileMaxMb} MB max ·{" "}
                     {plan.cvChatQuestions ? `${plan.cvChatQuestions} questions per CV` : "no chat"}
+                    {plan.mailboxesLimit !== undefined &&
+                      ` · ${plan.mailboxesLimit === 0 ? "no mailbox import" : quotaLabel(plan.mailboxesLimit, "mailboxes")}`}
                   </span>
                 </span>
               </li>
