@@ -32,6 +32,7 @@ const RULES_FIELDS = [
   { key: "business.rules_weight_experience", label: "Missions on Rabotka", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "30" },
   { key: "business.rules_weight_location", label: "Proximity", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
   { key: "business.rules_weight_reliability", label: "Reliability & ratings", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
+  { key: "business.rules_weight_answers", label: "Answers to the questions", hint: "Weight of the points a job sets, 0 to 100", min: 0, max: 100, placeholder: "30" },
   { key: "business.rules_half_life_km", label: "Half-distance (km)", hint: "Proximity is 50/100 at this distance, 1 to 500", min: 1, max: 500, placeholder: "15" },
   { key: "business.rules_missions_saturation", label: "Missions for 63/100", hint: "Missions in the trade, 1 to 50", min: 1, max: 50, placeholder: "3" },
 ] as const;
@@ -67,6 +68,7 @@ const EMPTY: FormState = {
   "business.rules_weight_experience": "",
   "business.rules_weight_location": "",
   "business.rules_weight_reliability": "",
+  "business.rules_weight_answers": "",
   "business.rules_half_life_km": "",
   "business.rules_missions_saturation": "",
   "business.pack_cv_quantity": "",
