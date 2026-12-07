@@ -79,6 +79,16 @@ export type GatewayBalance = {
   operator?: string;
 };
 
+/** One currency's wallets added up by the backend; the first is the one to show. */
+export type GatewayBalanceTotal = { currency: string; total: string };
+
+export type GatewayBalances = {
+  country: string;
+  balances: GatewayBalance[];
+  /** Missing from an older backend. */
+  totals?: GatewayBalanceTotal[];
+};
+
 export type GatewayCountry = { code: string; name: string };
 
 export type PayoutStatus = "PENDING" | "COMPLETED" | "FAILED";
@@ -311,12 +321,12 @@ class AdminWalletController extends AdminBaseController {
   /** Live balances of the gateway account in one country (ISO3). */
   async getGatewayBalances(
     country: string,
-  ): Promise<{ country: string; balances: GatewayBalance[] }> {
+  ): Promise<GatewayBalances> {
     const url = this.createURL(
       "/admin/wallet/gateway/balances",
       new URLSearchParams({ country }),
     );
-    return this.get<{ country: string; balances: GatewayBalance[] }>(url);
+    return this.get<GatewayBalances>(url);
   }
 
   async listPayouts(params: {
