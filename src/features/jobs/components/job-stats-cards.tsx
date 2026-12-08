@@ -27,6 +27,7 @@ export function useJobOfferStats() {
 
 /** Each status in a colour that says how it's doing. */
 const STATUS_DOT: Record<string, string> = {
+  PENDING_APPROVAL: "bg-muted-foreground/60",
   ACTIVE: "bg-emerald-500",
   PARTIALLY_FILLED: "bg-teal-500",
   FILLED: "bg-sky-500",

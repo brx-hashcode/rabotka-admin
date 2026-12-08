@@ -26,6 +26,7 @@ export const VERIFICATION_STATUS_LABELS: Record<string, string> = {
 } as const;
 
 export const JOB_OFFER_STATUS_LABELS: Record<string, string> = {
+  PENDING_APPROVAL: "Awaiting approval",
   DRAFT: "Draft",
   ACTIVE: "Active",
   PARTIALLY_FILLED: "Partly filled",

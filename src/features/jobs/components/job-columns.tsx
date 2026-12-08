@@ -27,6 +27,7 @@ export function getStatusBadgeClass(status: string): string {
     case "EXPIRED":
       return "bg-orange-500 text-white border-transparent";
     case "DRAFT":
+    case "PENDING_APPROVAL":
       return "bg-muted text-muted-foreground border-border";
     default:
       return "bg-muted text-muted-foreground border-border";
