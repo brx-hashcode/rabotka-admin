@@ -24,6 +24,11 @@ export type BusinessPlan = {
   /** Absent from a backend older than the field. */
   offerDraftsPerPeriod?: number | null;
   /**
+   * « Vérifier l'identité » requests to outside candidates per period. Null:
+   * unlimited; 0: not included. Absent from a backend older than the field.
+   */
+  identityChecksPerPeriod?: number | null;
+  /**
    * Team members a business may invite, its account holder aside. Null:
    * unlimited; 0: not included. Absent from a backend older than the field.
    */
