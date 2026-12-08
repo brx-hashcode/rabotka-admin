@@ -10,6 +10,7 @@ import {
   MoreHorizontal,
   Pencil,
   PenLine,
+  ShieldCheck,
   ToggleLeft,
   ToggleRight,
   Trash2,
@@ -229,6 +230,19 @@ export function PlanCard({ plan, canManage }: Readonly<PlanCardProps>) {
                 ) : (
                   <span>
                     <span className="font-medium text-foreground">{quotaLabel(plan.offerDraftsPerPeriod, "AI-written offers")}</span>{" "}
+                    per period
+                  </span>
+                )}
+              </li>
+            )}
+            {plan.identityChecksPerPeriod !== undefined && (
+              <li className="flex items-center gap-2">
+                <ShieldCheck className="size-3.5 shrink-0 text-foreground" />
+                {plan.identityChecksPerPeriod === 0 ? (
+                  <span>No identity checks</span>
+                ) : (
+                  <span>
+                    <span className="font-medium text-foreground">{quotaLabel(plan.identityChecksPerPeriod, "identity checks")}</span>{" "}
                     per period
                   </span>
                 )}

@@ -63,6 +63,7 @@ const schema = z.object({
   cvFileMaxMb: z.coerce.number().int().min(1, "1 or more").max(10, "10 at most"),
   cvChatQuestions: z.coerce.number().int().min(0, "0 or more").max(200, "200 at most"),
   offerDraftsPerPeriod: quota,
+  identityChecksPerPeriod: quota,
   adminsLimit: quota,
   recruitersLimit: quota,
   reviewersLimit: quota,
@@ -166,6 +167,8 @@ const EMPTY: FormInput = {
   cvFileMaxMb: 5,
   cvChatQuestions: 20,
   offerDraftsPerPeriod: 20,
+  // Unlimited until set: a candidate never answered gives the check back.
+  identityChecksPerPeriod: "",
   // No team until set: an empty field would mean unlimited.
   adminsLimit: 0,
   recruitersLimit: 0,
@@ -291,6 +294,7 @@ function toForm(plan: BusinessPlan): FormInput {
     cvFileMaxMb: plan.cvFileMaxMb,
     cvChatQuestions: plan.cvChatQuestions,
     offerDraftsPerPeriod: plan.offerDraftsPerPeriod ?? "",
+    identityChecksPerPeriod: plan.identityChecksPerPeriod ?? "",
     adminsLimit: plan.adminsLimit ?? "",
     recruitersLimit: plan.recruitersLimit ?? "",
     reviewersLimit: plan.reviewersLimit ?? "",
@@ -348,7 +352,7 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: FormValues) => {
-      const { offerDraftsPerPeriod, adminsLimit, recruitersLimit, reviewersLimit, mailboxesLimit, ...rest } = values;
+      const { offerDraftsPerPeriod, identityChecksPerPeriod, adminsLimit, recruitersLimit, reviewersLimit, mailboxesLimit, ...rest } = values;
       const payload = {
         ...rest,
         description: values.description || null,
@@ -356,6 +360,7 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
         // A backend older than the field neither sends nor accepts it: an
         // empty field there means « unknown », not « unlimited ».
         ...(isEdit && plan.offerDraftsPerPeriod === undefined ? {} : { offerDraftsPerPeriod }),
+        ...(isEdit && plan.identityChecksPerPeriod === undefined ? {} : { identityChecksPerPeriod }),
         ...(isEdit && plan.recruitersLimit === undefined ? {} : { recruitersLimit, reviewersLimit }),
         ...(isEdit && plan.adminsLimit === undefined ? {} : { adminsLimit }),
         ...(isEdit && plan.mailboxesLimit === undefined ? {} : { mailboxesLimit }),
@@ -501,6 +506,15 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
                     min={0}
                     placeholder="Unlimited"
                     hint="« Rédiger avec l'IA » in the offer form. 0 = not in this plan."
+                  />
+                  <NumberField
+                    control={form.control}
+                    name="identityChecksPerPeriod"
+                    label="Identity checks"
+                    suffix="checks"
+                    min={0}
+                    placeholder="Unlimited"
+                    hint="« Vérifier l'identité » on careers-page candidates. One never answered within 7 days is given back. 0 = not in this plan."
                   />
                 </div>
               </Section>
