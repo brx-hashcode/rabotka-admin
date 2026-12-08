@@ -29,6 +29,11 @@ export type BusinessPlan = {
    */
   identityChecksPerPeriod?: number | null;
   /**
+   * « Test pratique » sent to outside candidates per period. Null: unlimited;
+   * 0: not included. Absent from a backend older than the field.
+   */
+  testsPerPeriod?: number | null;
+  /**
    * Team members a business may invite, its account holder aside. Null:
    * unlimited; 0: not included. Absent from a backend older than the field.
    */
