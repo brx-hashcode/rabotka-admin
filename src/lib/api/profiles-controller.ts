@@ -430,6 +430,22 @@ export type AdminUploadedCv = {
   uploadedAt: string;
 };
 
+type KindStats = {
+  total: number;
+  /** Sign-ups in the last 30 days, and the 30 before. */
+  period: { current: number; previous: number };
+};
+
+/** `GET admin/profiles/stats`: live accounts by kind, and where KYC stands. */
+export type AdminProfileStats = {
+  businesses: KindStats;
+  /** Individuals who hire (not a business). */
+  employers: KindStats;
+  workers: KindStats;
+  /** KYC of non-business profiles (a business is checked on its papers). */
+  verification: { verified: number; pending: number; rejected: number; notSubmitted: number };
+};
+
 export class AdminProfilesController extends AdminBaseController {
   async getList(params: AdminProfilesListParams): Promise<AdminProfilesResponse> {
     const searchParams: Record<string, unknown> = {};
@@ -447,6 +463,11 @@ export class AdminProfilesController extends AdminBaseController {
     const query = this.buildSearchParams(searchParams);
     const url = this.createURL("/admin/profiles", query);
     return this.get<AdminProfilesResponse>(url);
+  }
+
+  /** The Profiles page's cards. */
+  async getStats(): Promise<AdminProfileStats> {
+    return this.get<AdminProfileStats>("/admin/profiles/stats");
   }
 
   async getById(id: string): Promise<AdminProfileDetailResponse> {
@@ -747,6 +768,7 @@ export class AdminProfilesController extends AdminBaseController {
 
 const controller = new AdminProfilesController();
 export const getProfilesList = controller.getList.bind(controller);
+export const getProfileStats = controller.getStats.bind(controller);
 export const bulkDeleteProfiles = controller.bulkDelete.bind(controller);
 export const bulkRestoreProfiles = controller.bulkRestore.bind(controller);
 export const bulkPurgeProfiles = controller.bulkPurge.bind(controller);

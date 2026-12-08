@@ -44,7 +44,7 @@ function directionOf({ current, previous }: PeriodCounts) {
   return DIRECTION.flat;
 }
 
-function PeriodBadge({ period }: Readonly<{ period: PeriodCounts }>) {
+export function PeriodBadge({ period }: Readonly<{ period: PeriodCounts }>) {
   const { Icon, className } = directionOf(period);
   return (
     <Badge
@@ -58,7 +58,7 @@ function PeriodBadge({ period }: Readonly<{ period: PeriodCounts }>) {
   );
 }
 
-function periodSentence({ current, previous }: PeriodCounts): string {
+export function periodSentence({ current, previous }: PeriodCounts): string {
   return `${nf(current)} in the last 30 days, against ${nf(previous)} the 30 days before.`;
 }
 

@@ -39,6 +39,7 @@ export function JobExportMenu() {
       ? { employment_type: qs.employment_type }
       : {}),
     ...(qs.payment_flow?.length ? { payment_flow: qs.payment_flow } : {}),
+    ...(qs.country_code?.length ? { country_code: qs.country_code } : {}),
     ...(qs.amount_min != null ? { amount_min: qs.amount_min } : {}),
     ...(qs.amount_max != null ? { amount_max: qs.amount_max } : {}),
     ...(qs.deleted?.includes("true") ? { deleted: true } : {}),

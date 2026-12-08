@@ -19,6 +19,11 @@ import {
   JobExportMenu,
   type JobOffer,
 } from "#/features/jobs";
+import {
+  JobStatsCards,
+  countryName,
+  useJobOfferStats,
+} from "#/features/jobs/components/job-stats-cards";
 import { jobsParsers, useJobsList } from "#/hooks/use-jobs-list";
 import {
   bulkDeleteJobOffers,
@@ -32,6 +37,12 @@ function JobsTableHeader({
 }: Readonly<{ table: TableInstance<JobOffer> }>) {
   const { canManageContent, canPurge } = useRole();
   const deletedView = useIsDeletedView();
+  // The countries that have offers, so the Countries card's filter shows here
+  // and can be cleared with the others.
+  const stats = useJobOfferStats();
+  const countryOptions = (stats.data?.country ?? []).flatMap((r) =>
+    r.value == null ? [] : [{ value: r.value, label: countryName(r.value) }],
+  );
 
   // Kept on the same parsers the list hook reads, so the control and the query
   // cannot disagree about what the URL means.
@@ -66,6 +77,7 @@ function JobsTableHeader({
             label: "Payment",
             options: paymentFlowOptions,
           },
+          { id: "country_code", label: "Country", options: countryOptions },
           { id: "deleted", label: "Deleted", options: deletedFilterOptions },
         ]}
         extraFilters={
@@ -125,6 +137,9 @@ export default function JobsPage() {
         title="Missions"
         description="Browse and filter published job offers and their status."
       />
+      <div className="mb-6">
+        <JobStatsCards />
+      </div>
       <DataTable
         isPaginated
         enableRowSelection
