@@ -24,6 +24,7 @@ import {
   bulkRestoreProfiles,
 } from "#/lib/api/profiles-controller";
 import { useRole } from "#/hooks/use-role";
+import { ProfileStatsCards } from "#/features/profiles/components/profile-stats-cards";
 
 function ProfilesTableHeader({
   table,
@@ -102,6 +103,9 @@ export default function ProfilesPage() {
         title="Profiles"
         description="Search and manage candidate profiles, verification and account status."
       />
+      <div className="mb-6">
+        <ProfileStatsCards />
+      </div>
       <DataTable
         isPaginated
         enableRowSelection
