@@ -33,6 +33,7 @@ const RULES_FIELDS = [
   { key: "business.rules_weight_location", label: "Proximity", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
   { key: "business.rules_weight_reliability", label: "Reliability & ratings", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
   { key: "business.rules_weight_answers", label: "Answers to the questions", hint: "Weight of the points a job sets, 0 to 100", min: 0, max: 100, placeholder: "30" },
+  { key: "business.rules_weight_test", label: "Practical test", hint: "Weight of a careers-page candidate's test, 0 to 100", min: 0, max: 100, placeholder: "30" },
   { key: "business.rules_half_life_km", label: "Half-distance (km)", hint: "Proximity is 50/100 at this distance, 1 to 500", min: 1, max: 500, placeholder: "15" },
   { key: "business.rules_missions_saturation", label: "Missions for 63/100", hint: "Missions in the trade, 1 to 50", min: 1, max: 50, placeholder: "3" },
 ] as const;
@@ -51,6 +52,9 @@ type FormState = {
   "business.pay_benchmark_min_businesses": string;
   "business.reference_reminder_days": string;
   "business.reference_expiry_days": string;
+  "business.test_answer_days": string;
+  "business.test_suggestions_per_day": string;
+  "business.test_cv_weight": string;
   "business.cv_grid_scoring": string;
   "business.cv_rescore_limit": string;
 } & Record<(typeof RULES_FIELDS)[number]["key"], string> &
@@ -70,6 +74,9 @@ const EMPTY: FormState = {
   "business.pay_benchmark_min_businesses": "",
   "business.reference_reminder_days": "",
   "business.reference_expiry_days": "",
+  "business.test_answer_days": "",
+  "business.test_suggestions_per_day": "",
+  "business.test_cv_weight": "",
   "business.cv_grid_scoring": "false",
   "business.cv_rescore_limit": "",
   "business.rules_weight_trade": "",
@@ -77,6 +84,7 @@ const EMPTY: FormState = {
   "business.rules_weight_location": "",
   "business.rules_weight_reliability": "",
   "business.rules_weight_answers": "",
+  "business.rules_weight_test": "",
   "business.rules_half_life_km": "",
   "business.rules_missions_saturation": "",
   "business.pack_cv_quantity": "",
@@ -314,6 +322,51 @@ export function BusinessPlansCard() {
             />
             <p className="text-muted-foreground text-xs">
               After this, an unanswered reference closes and shows as « N&apos;a pas répondu à temps » to the business. 2 to 60.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Practical test: time to take it (days)</FieldLabel>
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              value={form["business.test_answer_days"]}
+              onChange={(e) => set("business.test_answer_days", e.target.value)}
+              placeholder="7"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Envoyer le test »: a candidate who hasn&apos;t started by then can no longer take it, and the test goes
+              back to the plan. 1 to 60.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Practical test: AI suggestions per day</FieldLabel>
+            <Input
+              type="number"
+              min={1}
+              max={500}
+              value={form["business.test_suggestions_per_day"]}
+              onChange={(e) => set("business.test_suggestions_per_day", e.target.value)}
+              placeholder="20"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Suggérer des questions », per organisation and per day. A suggestion that fails doesn&apos;t count.
+              The test written by the AI when a job is published doesn&apos;t count either.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Practical test: share in the CV score (%)</FieldLabel>
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              value={form["business.test_cv_weight"]}
+              onChange={(e) => set("business.test_cv_weight", e.target.value)}
+              placeholder="30"
+            />
+            <p className="text-muted-foreground text-xs">
+              Once a candidate&apos;s test is graded, their card&apos;s score is the CV analysis and the test mixed:
+              30 = 70% CV, 30% test. 0 = the CV analysis alone. 0 to 100.
             </p>
           </div>
           <div className="space-y-1.5">

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   Building2,
   Check,
+  ClipboardCheck,
   FileSearch,
   FileText,
   MoreHorizontal,
@@ -244,6 +245,19 @@ export function PlanCard({ plan, canManage }: Readonly<PlanCardProps>) {
                   <span>
                     <span className="font-medium text-foreground">{quotaLabel(plan.identityChecksPerPeriod, "identity checks")}</span>{" "}
                     per period
+                  </span>
+                )}
+              </li>
+            )}
+            {plan.testsPerPeriod !== undefined && (
+              <li className="flex items-center gap-2">
+                <ClipboardCheck className="size-3.5 shrink-0 text-foreground" />
+                {plan.testsPerPeriod === 0 ? (
+                  <span>No practical tests</span>
+                ) : (
+                  <span>
+                    <span className="font-medium text-foreground">{quotaLabel(plan.testsPerPeriod, "practical tests")}</span> per
+                    period
                   </span>
                 )}
               </li>
