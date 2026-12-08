@@ -49,6 +49,8 @@ type FormState = {
   "business.cv_limit_months": string;
   "business.pay_benchmark_min_offers": string;
   "business.pay_benchmark_min_businesses": string;
+  "business.reference_reminder_days": string;
+  "business.reference_expiry_days": string;
   "business.cv_grid_scoring": string;
   "business.cv_rescore_limit": string;
 } & Record<(typeof RULES_FIELDS)[number]["key"], string> &
@@ -66,6 +68,8 @@ const EMPTY: FormState = {
   "business.cv_limit_months": "",
   "business.pay_benchmark_min_offers": "",
   "business.pay_benchmark_min_businesses": "",
+  "business.reference_reminder_days": "",
+  "business.reference_expiry_days": "",
   "business.cv_grid_scoring": "false",
   "business.cv_rescore_limit": "",
   "business.rules_weight_trade": "",
@@ -281,6 +285,35 @@ export function BusinessPlansCard() {
             />
             <p className="text-muted-foreground text-xs">
               …and from at least this many distinct employers, so no one&apos;s pay can be read back. 3 at least.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>References: reminder after (days)</FieldLabel>
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              value={form["business.reference_reminder_days"]}
+              onChange={(e) => set("business.reference_reminder_days", e.target.value)}
+              placeholder="3"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Demander des références »: one reminder e-mail to a referee who hasn&apos;t answered after this many
+              days. Always before the deadline.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>References: time to answer (days)</FieldLabel>
+            <Input
+              type="number"
+              min={2}
+              max={60}
+              value={form["business.reference_expiry_days"]}
+              onChange={(e) => set("business.reference_expiry_days", e.target.value)}
+              placeholder="10"
+            />
+            <p className="text-muted-foreground text-xs">
+              After this, an unanswered reference closes and shows as « N&apos;a pas répondu à temps » to the business. 2 to 60.
             </p>
           </div>
           <div className="space-y-1.5">
