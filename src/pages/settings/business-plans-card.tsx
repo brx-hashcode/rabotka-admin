@@ -47,6 +47,8 @@ type FormState = {
   "business.offer_expiry_reminder_days": string;
   "business.talent_pool_months": string;
   "business.cv_limit_months": string;
+  "business.pay_benchmark_min_offers": string;
+  "business.pay_benchmark_min_businesses": string;
   "business.cv_grid_scoring": string;
   "business.cv_rescore_limit": string;
 } & Record<(typeof RULES_FIELDS)[number]["key"], string> &
@@ -62,6 +64,8 @@ const EMPTY: FormState = {
   "business.offer_expiry_reminder_days": "",
   "business.talent_pool_months": "",
   "business.cv_limit_months": "",
+  "business.pay_benchmark_min_offers": "",
+  "business.pay_benchmark_min_businesses": "",
   "business.cv_grid_scoring": "false",
   "business.cv_rescore_limit": "",
   "business.rules_weight_trade": "",
@@ -250,6 +254,33 @@ export function BusinessPlansCard() {
             <p className="text-muted-foreground text-xs">
               CVs never expire while their offer recruits. After it closes, the business deletes them when it wants;
               this is how long they stay otherwise. 1 to 60; businesses are told 30 days before.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Pay benchmark: minimum offers</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              value={form["business.pay_benchmark_min_offers"]}
+              onChange={(e) => set("business.pay_benchmark_min_offers", e.target.value)}
+              placeholder="5"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Repères de salaire » under an offer&apos;s pay: shown only from at least this many comparable offers
+              (same trade, contract type, period and currency, last 12 months). 3 at least.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Pay benchmark: minimum employers</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              value={form["business.pay_benchmark_min_businesses"]}
+              onChange={(e) => set("business.pay_benchmark_min_businesses", e.target.value)}
+              placeholder="3"
+            />
+            <p className="text-muted-foreground text-xs">
+              …and from at least this many distinct employers, so no one&apos;s pay can be read back. 3 at least.
             </p>
           </div>
           <div className="space-y-1.5">
