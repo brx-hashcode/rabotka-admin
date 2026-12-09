@@ -6,6 +6,7 @@ import { Input } from "#/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
 import { Separator } from "#/components/ui/separator";
 import { WelcomeCreditsEditor } from "./welcome-credits-editor";
+import { CountryAmountEditor } from "./country-amount-editor";
 import {
   Select,
   SelectContent,
@@ -35,6 +36,7 @@ type FormState = {
   "fees.contact_unlock_expiry_hours": string;
   "fees.contact_recommendation_fee_employer": string;
   "fees.welcome_credits_by_country": string;
+  "fees.interview_practice_by_country": string;
   "fees.referral_commission_type": string;
   "fees.referral_credit_referrer": string;
   "fees.referral_credit_referee": string;
@@ -73,6 +75,7 @@ const EMPTY: FormState = {
   "fees.contact_unlock_expiry_hours": "",
   "fees.contact_recommendation_fee_employer": "",
   "fees.welcome_credits_by_country": "{}",
+  "fees.interview_practice_by_country": "{}",
   "fees.referral_commission_type": "FIXED",
   "fees.referral_credit_referrer": "",
   "fees.referral_credit_referee": "",
@@ -412,6 +415,19 @@ export function FeesCard() {
           <WelcomeCreditsEditor
             value={form["fees.welcome_credits_by_country"]}
             onChange={(v) => set("fees.welcome_credits_by_country", v)}
+          />
+        </div>
+
+        <Separator className="mb-6" />
+
+        <p className="text-muted-foreground mb-4 text-xs font-semibold uppercase tracking-wider">
+          Entraînement à l’entretien — prix d’une séance supplémentaire, par pays (XAF)
+        </p>
+        <div className="mb-6">
+          <CountryAmountEditor
+            value={form["fees.interview_practice_by_country"]}
+            onChange={(v) => set("fees.interview_practice_by_country", v)}
+            hint="Un pays absent : les séances supplémentaires y sont gratuites (3 par jour au plus)."
           />
         </div>
 

@@ -115,6 +115,7 @@ const REQUEST_TYPE_LABELS: Record<string, string> = {
   CONTACT_UNLOCK: "Contact unlock",
   RECOMMENDATION_CONTACT: "Recommended contact",
   WALLET_TOP_UP: "Wallet top-up",
+  INTERVIEW_PRACTICE: "Interview practice",
   PENALTY_BATCH: "Penalty",
   PENALTY_RESOLUTION: "Penalty",
 };

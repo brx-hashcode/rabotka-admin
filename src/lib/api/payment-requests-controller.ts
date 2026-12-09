@@ -8,12 +8,13 @@ export type PaymentRequestStatus =
 
 export type AdminPaymentRequestListItem = {
   id: string;
-  profileId: string;
+  /** Null for a payment made without an account. */
+  profileId: string | null;
   profileName: string;
-  profileEmail: string;
-  profilePhone: string;
-  profileStatus: string;
-  profileType: string;
+  profileEmail: string | null;
+  profilePhone: string | null;
+  profileStatus: string | null;
+  profileType: string | null;
   status: PaymentRequestStatus;
   gateway: string | null;
   gatewayPaymentRef: string | null;

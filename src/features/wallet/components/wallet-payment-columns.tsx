@@ -38,6 +38,7 @@ const TYPE_BADGE: Record<string, string> = {
   // Money coming IN, so it reads green rather than borrowing an outgoing
   // colour. Without an entry here a top-up fell through to the muted default.
   WALLET_TOP_UP: "bg-emerald-600 text-white border-transparent",
+  INTERVIEW_PRACTICE: "bg-pink-600 text-white border-transparent",
 };
 
 const METHOD_BADGE: Record<string, string> = {
@@ -54,6 +55,7 @@ const TYPE_LABELS: Record<string, string> = {
   CONTACT_UNLOCK: "Contact Unlock",
   // Missing until now, so a wallet recharge rendered as the raw enum.
   WALLET_TOP_UP: "Wallet Top-up",
+  INTERVIEW_PRACTICE: "Interview practice",
 };
 
 const METHOD_LABELS: Record<string, string> = {
@@ -82,12 +84,14 @@ function InvoicePreviewCell({
   const [previewDoc, setPreviewDoc] = useState<ViewerDocument | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  if (payment.status !== "COMPLETED") return null;
+  const { profileId } = payment;
+  if (!profileId || payment.status !== "COMPLETED") return null;
 
   async function handlePreview() {
+    if (!profileId) return;
     setLoading(true);
     try {
-      const invoices = await getProfileInvoices(payment.profileId);
+      const invoices = await getProfileInvoices(profileId);
       const match = invoices.find(
         (inv) => Number(inv.amount) === payment.amount,
       );
@@ -152,7 +156,7 @@ const paymentDataColumns: ColumnDef<AdminPaymentItem, unknown>[] = [
     header: "Profile",
     cell: ({ row }) => (
       <ProfileCell
-        name={row.original.profileName ?? "—"}
+        name={row.original.profileName ?? "Sans compte"}
         email={row.original.profileEmail ?? ""}
         avatarUrl={null}
       />
