@@ -57,6 +57,7 @@ type FormState = {
   "business.test_cv_weight": string;
   "business.practice_questions": string;
   "business.cv_grid_scoring": string;
+  "business.ai_signals": string;
   "business.cv_rescore_limit": string;
 } & Record<(typeof RULES_FIELDS)[number]["key"], string> &
   Record<`business.pack_${PackKey}_${"quantity" | "price_fcfa"}`, string>;
@@ -80,6 +81,7 @@ const EMPTY: FormState = {
   "business.test_cv_weight": "",
   "business.practice_questions": "",
   "business.cv_grid_scoring": "false",
+  "business.ai_signals": "false",
   "business.cv_rescore_limit": "",
   "business.rules_weight_trade": "",
   "business.rules_weight_experience": "",
@@ -411,6 +413,21 @@ export function BusinessPlansCard() {
               aria-label="Score on the job's own criteria"
               checked={form["business.cv_grid_scoring"] === "true"}
               onCheckedChange={(on) => set("business.cv_grid_scoring", on ? "true" : "false")}
+            />
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <FieldLabel>Hints on AI-written applications</FieldLabel>
+              <p className="text-muted-foreground text-xs">
+                Careers-page candidates who apply while it is on: pasted or near-identical answers, and text that reads
+                like an AI&apos;s. Shown to the business, never scored. The form tells the candidate. One model call per
+                application.
+              </p>
+            </div>
+            <Switch
+              aria-label="Hints on AI-written applications"
+              checked={form["business.ai_signals"] === "true"}
+              onCheckedChange={(on) => set("business.ai_signals", on ? "true" : "false")}
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
