@@ -22,6 +22,8 @@ export type AdminWalletInfo = {
   };
   /** Deposits — deliberately not part of `totalRevenue`. */
   walletTopUps: { amount: number; count: number };
+  /** Interview practice sessions paid for; counted in `totalRevenue`. */
+  interviewPractice?: { amount: number; count: number };
 };
 
 export type AdminWalletTransactionItem = {
@@ -36,7 +38,7 @@ export type AdminWalletTransactionItem = {
 
 export type AdminPaymentItem = {
   id: string;
-  profileId: string;
+  profileId: string | null;
   type: string;
   amount: number;
   paymentMethod: string;

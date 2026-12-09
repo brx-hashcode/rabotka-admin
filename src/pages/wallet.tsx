@@ -54,6 +54,8 @@ const TX_TYPE_OPTIONS = [
   { value: "CONTACT_UNLOCK_PAYMENT", label: "Contact Unlock" },
   { value: "WELCOME_CREDIT", label: "Welcome Credit" },
   { value: "REFERRAL_CREDIT", label: "Referral Credit" },
+  { value: "INTERVIEW_PRACTICE_DEBIT", label: "Interview practice (wallet)" },
+  { value: "INTERVIEW_PRACTICE_PAYMENT", label: "Interview practice payment" },
 ];
 
 /**
@@ -68,6 +70,7 @@ const PAYMENT_TYPE_OPTIONS = [
   { value: "WALLET_TOP_UP", label: "Wallet Top-up" },
   { value: "REGISTRATION", label: "Registration" },
   { value: "JOB_POSTING", label: "Job Posting" },
+  { value: "INTERVIEW_PRACTICE", label: "Interview practice" },
 ];
 
 /** Mirrors the Method column; values are the `PaymentMethod` enum. */
