@@ -55,6 +55,7 @@ type FormState = {
   "business.test_answer_days": string;
   "business.test_suggestions_per_day": string;
   "business.test_cv_weight": string;
+  "business.practice_questions": string;
   "business.cv_grid_scoring": string;
   "business.cv_rescore_limit": string;
 } & Record<(typeof RULES_FIELDS)[number]["key"], string> &
@@ -77,6 +78,7 @@ const EMPTY: FormState = {
   "business.test_answer_days": "",
   "business.test_suggestions_per_day": "",
   "business.test_cv_weight": "",
+  "business.practice_questions": "",
   "business.cv_grid_scoring": "false",
   "business.cv_rescore_limit": "",
   "business.rules_weight_trade": "",
@@ -367,6 +369,22 @@ export function BusinessPlansCard() {
             <p className="text-muted-foreground text-xs">
               Once a candidate&apos;s test is graded, their card&apos;s score is the CV analysis and the test mixed:
               30 = 70% CV, 30% test. 0 = the CV analysis alone. 0 to 100.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Interview practice: questions per session</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              max={10}
+              value={form["business.practice_questions"]}
+              onChange={(e) => set("business.practice_questions", e.target.value)}
+              placeholder="5"
+            />
+            <p className="text-muted-foreground text-xs">
+              « S&apos;entraîner à l&apos;entretien »: an opening, then the job&apos;s technical questions, past
+              situations (STAR), a scenario and the interview classics, then a closing. A session keeps the count it
+              started with. 3 to 10.
             </p>
           </div>
           <div className="space-y-1.5">
