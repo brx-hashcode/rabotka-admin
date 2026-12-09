@@ -156,7 +156,7 @@ const paymentDataColumns: ColumnDef<AdminPaymentItem, unknown>[] = [
     header: "Profile",
     cell: ({ row }) => (
       <ProfileCell
-        name={row.original.profileName ?? "Sans compte"}
+        name={row.original.profileName ?? "No account"}
         email={row.original.profileEmail ?? ""}
         avatarUrl={null}
       />

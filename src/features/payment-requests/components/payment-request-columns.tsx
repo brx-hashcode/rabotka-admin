@@ -49,7 +49,7 @@ const paymentRequestDataColumns: ColumnDef<PaymentRequest, unknown>[] = [
     header: "Type",
     cell: ({ row }) => (
       <span className="text-sm text-muted-foreground">
-        {row.original.profileType ?? "Sans compte"}
+        {row.original.profileType ?? "No account"}
       </span>
     ),
   },

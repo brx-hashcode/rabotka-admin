@@ -100,7 +100,7 @@ export function WalletInfoCard() {
       </StatCard>
 
       <StatCard
-        title="Entraînement à l’entretien"
+        title="Interview practice"
         icon={IconWallet}
         isLoading={isLoading}
       >
