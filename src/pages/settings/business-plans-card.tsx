@@ -33,6 +33,7 @@ const RULES_FIELDS = [
   { key: "business.rules_weight_location", label: "Proximity", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
   { key: "business.rules_weight_reliability", label: "Reliability & ratings", hint: "Weight, 0 to 100", min: 0, max: 100, placeholder: "15" },
   { key: "business.rules_weight_answers", label: "Answers to the questions", hint: "Weight of the points a job sets, 0 to 100", min: 0, max: 100, placeholder: "30" },
+  { key: "business.rules_weight_test", label: "Practical test", hint: "Weight of a careers-page candidate's test, 0 to 100", min: 0, max: 100, placeholder: "30" },
   { key: "business.rules_half_life_km", label: "Half-distance (km)", hint: "Proximity is 50/100 at this distance, 1 to 500", min: 1, max: 500, placeholder: "15" },
   { key: "business.rules_missions_saturation", label: "Missions for 63/100", hint: "Missions in the trade, 1 to 50", min: 1, max: 50, placeholder: "3" },
 ] as const;
@@ -47,7 +48,16 @@ type FormState = {
   "business.offer_expiry_reminder_days": string;
   "business.talent_pool_months": string;
   "business.cv_limit_months": string;
+  "business.pay_benchmark_min_offers": string;
+  "business.pay_benchmark_min_businesses": string;
+  "business.reference_reminder_days": string;
+  "business.reference_expiry_days": string;
+  "business.test_answer_days": string;
+  "business.test_suggestions_per_day": string;
+  "business.test_cv_weight": string;
+  "business.practice_questions": string;
   "business.cv_grid_scoring": string;
+  "business.ai_signals": string;
   "business.cv_rescore_limit": string;
 } & Record<(typeof RULES_FIELDS)[number]["key"], string> &
   Record<`business.pack_${PackKey}_${"quantity" | "price_fcfa"}`, string>;
@@ -62,13 +72,23 @@ const EMPTY: FormState = {
   "business.offer_expiry_reminder_days": "",
   "business.talent_pool_months": "",
   "business.cv_limit_months": "",
+  "business.pay_benchmark_min_offers": "",
+  "business.pay_benchmark_min_businesses": "",
+  "business.reference_reminder_days": "",
+  "business.reference_expiry_days": "",
+  "business.test_answer_days": "",
+  "business.test_suggestions_per_day": "",
+  "business.test_cv_weight": "",
+  "business.practice_questions": "",
   "business.cv_grid_scoring": "false",
+  "business.ai_signals": "false",
   "business.cv_rescore_limit": "",
   "business.rules_weight_trade": "",
   "business.rules_weight_experience": "",
   "business.rules_weight_location": "",
   "business.rules_weight_reliability": "",
   "business.rules_weight_answers": "",
+  "business.rules_weight_test": "",
   "business.rules_half_life_km": "",
   "business.rules_missions_saturation": "",
   "business.pack_cv_quantity": "",
@@ -253,6 +273,123 @@ export function BusinessPlansCard() {
             </p>
           </div>
           <div className="space-y-1.5">
+            <FieldLabel>Pay benchmark: minimum offers</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              value={form["business.pay_benchmark_min_offers"]}
+              onChange={(e) => set("business.pay_benchmark_min_offers", e.target.value)}
+              placeholder="5"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Repères de salaire » under an offer&apos;s pay: shown only from at least this many comparable offers
+              (same trade, contract type, period and currency, last 12 months). 3 at least.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Pay benchmark: minimum employers</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              value={form["business.pay_benchmark_min_businesses"]}
+              onChange={(e) => set("business.pay_benchmark_min_businesses", e.target.value)}
+              placeholder="3"
+            />
+            <p className="text-muted-foreground text-xs">
+              …and from at least this many distinct employers, so no one&apos;s pay can be read back. 3 at least.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>References: reminder after (days)</FieldLabel>
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              value={form["business.reference_reminder_days"]}
+              onChange={(e) => set("business.reference_reminder_days", e.target.value)}
+              placeholder="3"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Demander des références »: one reminder e-mail to a referee who hasn&apos;t answered after this many
+              days. Always before the deadline.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>References: time to answer (days)</FieldLabel>
+            <Input
+              type="number"
+              min={2}
+              max={60}
+              value={form["business.reference_expiry_days"]}
+              onChange={(e) => set("business.reference_expiry_days", e.target.value)}
+              placeholder="10"
+            />
+            <p className="text-muted-foreground text-xs">
+              After this, an unanswered reference closes and shows as « N&apos;a pas répondu à temps » to the business. 2 to 60.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Practical test: time to take it (days)</FieldLabel>
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              value={form["business.test_answer_days"]}
+              onChange={(e) => set("business.test_answer_days", e.target.value)}
+              placeholder="7"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Envoyer le test »: a candidate who hasn&apos;t started by then can no longer take it, and the test goes
+              back to the plan. 1 to 60.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Practical test: AI suggestions per day</FieldLabel>
+            <Input
+              type="number"
+              min={1}
+              max={500}
+              value={form["business.test_suggestions_per_day"]}
+              onChange={(e) => set("business.test_suggestions_per_day", e.target.value)}
+              placeholder="20"
+            />
+            <p className="text-muted-foreground text-xs">
+              « Suggérer des questions », per organisation and per day. A suggestion that fails doesn&apos;t count.
+              The test written by the AI when a job is published doesn&apos;t count either.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Practical test: share in the CV score (%)</FieldLabel>
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              value={form["business.test_cv_weight"]}
+              onChange={(e) => set("business.test_cv_weight", e.target.value)}
+              placeholder="30"
+            />
+            <p className="text-muted-foreground text-xs">
+              Once a candidate&apos;s test is graded, their card&apos;s score is the CV analysis and the test mixed:
+              30 = 70% CV, 30% test. 0 = the CV analysis alone. 0 to 100.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Interview practice: questions per session</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              max={10}
+              value={form["business.practice_questions"]}
+              onChange={(e) => set("business.practice_questions", e.target.value)}
+              placeholder="5"
+            />
+            <p className="text-muted-foreground text-xs">
+              « S&apos;entraîner à l&apos;entretien »: an opening, then the job&apos;s technical questions, past
+              situations (STAR), a scenario and the interview classics, then a closing. A session keeps the count it
+              started with. 3 to 10.
+            </p>
+          </div>
+          <div className="space-y-1.5">
             <FieldLabel>Re-analyses per job</FieldLabel>
             <Input
               type="number"
@@ -276,6 +413,21 @@ export function BusinessPlansCard() {
               aria-label="Score on the job's own criteria"
               checked={form["business.cv_grid_scoring"] === "true"}
               onCheckedChange={(on) => set("business.cv_grid_scoring", on ? "true" : "false")}
+            />
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <FieldLabel>Hints on AI-written applications</FieldLabel>
+              <p className="text-muted-foreground text-xs">
+                Careers-page candidates who apply while it is on: pasted or near-identical answers, and text that reads
+                like an AI&apos;s. Shown to the business, never scored. The form tells the candidate. One model call per
+                application.
+              </p>
+            </div>
+            <Switch
+              aria-label="Hints on AI-written applications"
+              checked={form["business.ai_signals"] === "true"}
+              onCheckedChange={(on) => set("business.ai_signals", on ? "true" : "false")}
             />
           </div>
           <div className="space-y-2 sm:col-span-2">

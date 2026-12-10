@@ -1,6 +1,8 @@
 import type { ChartConfig } from "#/components/ui/chart";
 
 export type JobStatus =
+  /** A business Recruteur's offer waiting for its Administrateur (not public). */
+  | "PENDING_APPROVAL"
   | "ACTIVE"
   | "PARTIALLY_FILLED"
   | "FILLED"
@@ -11,6 +13,7 @@ export type JobStatus =
 
 /** Lifecycle order — how the legend and tooltips list them. */
 export const JOB_STATUSES: JobStatus[] = [
+  "PENDING_APPROVAL",
   "ACTIVE",
   "PARTIALLY_FILLED",
   "FILLED",
@@ -28,6 +31,7 @@ export const JOB_STATUSES: JobStatus[] = [
  * order puts Active beside Partially filled, which collapse on the dark card.
  */
 export const JOB_STATUS_STACK_ORDER: JobStatus[] = [
+  "PENDING_APPROVAL",
   "COMPLETED",
   "ACTIVE",
   "FILLED",
@@ -49,6 +53,8 @@ export const JOB_STATUS_STYLE: Record<
   JobStatus,
   { label: string; light: string; dark: string }
 > = {
+  // Neutral: not online yet, nothing to read into its colour.
+  PENDING_APPROVAL: { label: "Awaiting approval", light: "#8a918d", dark: "#9aa19d" },
   ACTIVE: { label: "Active", light: "#2a78d6", dark: "#3987e5" },
   PARTIALLY_FILLED: { label: "Partially filled", light: "#4a3aa7", dark: "#9085e9" },
   FILLED: { label: "Filled", light: "#eb6834", dark: "#d95926" },

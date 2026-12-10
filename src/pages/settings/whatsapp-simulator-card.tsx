@@ -96,8 +96,8 @@ export function WhatsAppSimulatorCard() {
               WhatsApp simulator
             </CardTitle>
             <p className="text-muted-foreground text-xs">
-              Écrivez au bot comme si vous étiez ce numéro, et lisez ce que la
-              plateforme lui aurait envoyé.
+              Write to the bot as if you were this number, and read what the
+              platform would have sent it.
             </p>
           </div>
         </div>
@@ -111,8 +111,8 @@ export function WhatsAppSimulatorCard() {
         <div className="bg-muted text-muted-foreground mt-6 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
           <IconInfoCircle className="mt-px size-4 shrink-0" />
           <span>
-            Develop uniquement : aucun WhatsApp réel n'est envoyé. Les messages
-            ci-dessous sont capturés.
+            Develop only: no real WhatsApp message is sent. The messages below
+            are captured.
           </span>
         </div>
 
@@ -128,7 +128,7 @@ export function WhatsAppSimulatorCard() {
             <ThreadPane number={current} active={active} />
           ) : (
             <div className="text-muted-foreground flex min-h-64 items-center justify-center rounded-lg border border-dashed p-6 text-center text-sm">
-              Choisissez un numéro, ou ajoutez-en un pour écrire au bot.
+              Pick a number, or add one to write to the bot.
             </div>
           )}
         </div>
@@ -177,26 +177,26 @@ function NumbersPane({
               setDraft(e.target.value);
               setInvalid(false);
             }}
-            placeholder="+242 06 … ou 06 …"
+            placeholder="+242 06 … or 06 …"
             inputMode="tel"
-            aria-label="Ajouter un numéro"
+            aria-label="Add a number"
             aria-invalid={invalid || undefined}
           />
           <Button
             type="submit"
             variant="outline"
             size="icon"
-            aria-label="Ajouter un numéro"
+            aria-label="Add a number"
             disabled={!draft.trim()}
           >
             <IconPlus />
           </Button>
         </div>
         {invalid ? (
-          <p className="text-destructive text-xs">Numéro invalide.</p>
+          <p className="text-destructive text-xs">Invalid number.</p>
         ) : (
           <p className="text-muted-foreground text-xs">
-            Ajouter un numéro — +242 par défaut.
+            Add a number — +242 by default.
           </p>
         )}
       </form>
@@ -208,11 +208,11 @@ function NumbersPane({
           </div>
         ) : isError && numbers.length === 0 ? (
           <p className="text-destructive py-4 text-center text-xs">
-            Impossible de charger les numéros.
+            Couldn't load the numbers.
           </p>
         ) : numbers.length === 0 ? (
           <p className="text-muted-foreground py-4 text-center text-xs">
-            Aucun échange capturé pour l'instant.
+            No conversation captured yet.
           </p>
         ) : (
           numbers.map((n) => (
@@ -254,8 +254,8 @@ function NumbersPane({
                   {/* A typed number has no activity yet: its accounts are not
                       known until its first message. */}
                   {n.lastActivityAt
-                    ? "Numéro sans compte"
-                    : "Nouveau numéro · écrivez pour commencer"}
+                    ? "Number without an account"
+                    : "New number · write to start"}
                 </span>
               )}
             </button>
@@ -274,7 +274,7 @@ function AccountLine({ account }: { account: SimAccount }) {
           "size-1.5 shrink-0 rounded-full",
           account.active ? "bg-primary" : "bg-transparent",
         )}
-        title={account.active ? "Compte actif pour le bot" : undefined}
+        title={account.active ? "Account the bot is acting for" : undefined}
       />
       <span
         className={cn(
@@ -292,10 +292,10 @@ function AccountLine({ account }: { account: SimAccount }) {
 function ProfileTag({ account }: { account: SimAccount }) {
   const label =
     account.profileType === "WORKER"
-      ? "Travailleur"
+      ? "Worker"
       : account.isBusiness
-        ? "Entreprise"
-        : "Employeur";
+        ? "Business"
+        : "Employer";
   return (
     <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-px text-[10px] font-medium">
       {label}
@@ -369,7 +369,7 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
         onSuccess: () => setAwaitingFrom(from),
         onError: (err) => {
           if (fromComposer) setText(body);
-          toast.error(friendlyError(err, "Le message n'a pas pu être envoyé."));
+          toast.error(friendlyError(err, "The message couldn't be sent."));
         },
       },
     );
@@ -391,10 +391,10 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
     clear.mutate(number.phone, {
       onSuccess: () => {
         setConfirmOpen(false);
-        toast.success("Conversation vidée");
+        toast.success("Conversation cleared");
       },
       onError: (err) =>
-        toast.error(friendlyError(err, "La conversation n'a pas pu être vidée.")),
+        toast.error(friendlyError(err, "The conversation couldn't be cleared.")),
     });
   }
 
@@ -407,10 +407,10 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
           </p>
           <p className="text-muted-foreground truncate text-xs">
             {activeAccount
-              ? `Le bot parle pour ${activeAccount.name}`
+              ? `The bot is talking to ${activeAccount.name}`
               : number.lastActivityAt
-                ? "Numéro sans compte : le bot répond comme à un inconnu"
-                : "Écrivez un premier message à ce numéro"}
+                ? "Number without an account: the bot answers as to a stranger"
+                : "Write a first message as this number"}
           </p>
         </div>
         <Button
@@ -420,7 +420,7 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
           disabled={items.length === 0}
         >
           <IconTrash />
-          Vider
+          Clear
         </Button>
       </div>
 
@@ -431,11 +431,11 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
           </div>
         ) : messagesQuery.isError && items.length === 0 ? (
           <p className="text-destructive m-auto text-center text-xs">
-            Impossible de charger la conversation.
+            Couldn't load the conversation.
           </p>
         ) : items.length === 0 ? (
           <p className="text-muted-foreground m-auto max-w-xs text-center text-xs">
-            Aucun message. Écrivez « Bonjour » ci-dessous pour lancer le bot.
+            No messages. Write “Bonjour” below to start the bot.
           </p>
         ) : (
           items.map((entry) => <Bubble key={entry.id} entry={entry} />)
@@ -448,7 +448,7 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
         <div
           className="flex gap-1.5 overflow-x-auto"
           role="group"
-          aria-label="Messages rapides"
+          aria-label="Quick messages"
         >
           {QUICK_MESSAGES.map((quick) => (
             <button
@@ -469,8 +469,8 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Écrire comme ce numéro…"
-            aria-label="Écrire comme ce numéro"
+            placeholder="Write as this number…"
+            aria-label="Write as this number"
             rows={1}
             autoComplete="off"
             spellCheck={false}
@@ -486,34 +486,34 @@ function ThreadPane({ number, active }: { number: SimNumber; active: boolean }) 
             onClick={handleSend}
             disabled={!text.trim()}
             loading={send.isPending}
-            aria-label="Envoyer"
-            title="Envoyer (Entrée)"
+            aria-label="Send"
+            title="Send (Enter)"
           >
             <IconSend />
           </Button>
         </div>
         <p className="text-muted-foreground px-1 text-[11px]">
-          Entrée pour envoyer · Maj + Entrée pour aller à la ligne
+          Enter to send · Shift + Enter for a new line
         </p>
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Vider cette conversation ?</AlertDialogTitle>
+            <AlertDialogTitle>Clear this conversation?</AlertDialogTitle>
             <AlertDialogDescription>
-              Les messages simulés de {formatSimPhone(number.phone)} seront
-              effacés. Les comptes liés à ce numéro ne sont pas touchés.
+              The simulated messages of {formatSimPhone(number.phone)} will be
+              deleted. The accounts linked to this number are not touched.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={clear.isPending}>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={clear.isPending}>Cancel</AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={handleClear}
               loading={clear.isPending}
             >
-              Vider
+              Clear
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -530,12 +530,12 @@ const REPLY_WAIT_MS = 45_000;
  * not mean remembering how it is spelled.
  */
 const QUICK_MESSAGES: { text: string; hint: string }[] = [
-  { text: "Bonjour", hint: "Premier message : salutation de VoVa" },
-  { text: "/", hint: "La carte qui ouvre l'application" },
-  { text: "support", hint: "Les coordonnées de l'équipe" },
-  { text: "Changer de compte", hint: "L'autre compte du même numéro" },
-  { text: "STOP", hint: "Arrête les annonces" },
-  { text: "Reprendre", hint: "Réactive les annonces" },
+  { text: "Bonjour", hint: "First message: VoVa's greeting" },
+  { text: "/", hint: "The card that opens the app" },
+  { text: "support", hint: "The team's contact details" },
+  { text: "Changer de compte", hint: "The other account on the same number" },
+  { text: "STOP", hint: "Stops announcements" },
+  { text: "Reprendre", hint: "Turns announcements back on" },
 ];
 
 /** The bot is answering: three dots where its reply will land. */
@@ -544,7 +544,7 @@ function TypingBubble() {
     <div
       className="bg-card flex items-center gap-1 self-start rounded-xl rounded-bl-sm px-3 py-3 shadow-xs"
       role="status"
-      aria-label="Le bot répond…"
+      aria-label="The bot is answering…"
     >
       {[0, 150, 300].map((delay) => (
         <span
@@ -648,7 +648,7 @@ function TemplateBody({
     <>
       <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <IconTemplate className="size-3.5 shrink-0" />
-        <span>Modèle</span>
+        <span>Template</span>
         <span className="text-foreground font-mono">{template.key}</span>
       </div>
       {text && <RichText text={text} />}
@@ -663,7 +663,7 @@ function TemplateBody({
         </dl>
       ) : (
         !text && (
-          <span className="text-muted-foreground text-xs">Aucune variable</span>
+          <span className="text-muted-foreground text-xs">No variables</span>
         )
       )}
     </>
@@ -683,13 +683,13 @@ function OtpPill({ code }: { code: string }) {
     navigator.clipboard
       ?.writeText(code)
       .then(() => setCopied(true))
-      .catch(() => toast.error("Copie impossible."));
+      .catch(() => toast.error("Couldn't copy."));
   }
 
   return (
     <div className="flex flex-col gap-1">
       <span className="text-muted-foreground text-xs font-medium">
-        Code de connexion
+        Sign-in code
       </span>
       <div className="flex items-center gap-2">
         <span className="bg-primary/10 text-primary rounded-full px-4 py-1.5 font-mono text-2xl font-semibold tracking-[0.3em]">
@@ -699,7 +699,7 @@ function OtpPill({ code }: { code: string }) {
           variant="ghost"
           size="icon-sm"
           onClick={handleCopy}
-          aria-label="Copier le code"
+          aria-label="Copy the code"
         >
           {copied ? <IconCheck /> : <IconCopy />}
         </Button>
@@ -711,7 +711,7 @@ function OtpPill({ code }: { code: string }) {
 function Unknown() {
   return (
     <span className="text-muted-foreground text-xs italic">
-      Message sans contenu affichable
+      Message with no content to show
     </span>
   );
 }
@@ -750,11 +750,11 @@ function fileNameOf(url: string): string {
   }
 }
 
-const timeFormat = new Intl.DateTimeFormat("fr-FR", {
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
-const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   hour: "2-digit",

@@ -9,6 +9,7 @@ const PAYMENT_TYPE_LABELS: Record<string, string> = {
   PENALTY: "Penalty",
   CONTACT_UNLOCK: "Contact Unlock",
   WALLET_TOP_UP: "Wallet Top-up",
+  INTERVIEW_PRACTICE: "Interview practice",
 };
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -33,6 +34,8 @@ const TX_TYPE_LABELS: Record<string, string> = {
   CONTACT_UNLOCK_PAYMENT: "Contact Unlock",
   WELCOME_CREDIT: "Welcome Credit",
   REFERRAL_CREDIT: "Referral Credit",
+  INTERVIEW_PRACTICE_DEBIT: "Interview practice (wallet)",
+  INTERVIEW_PRACTICE_PAYMENT: "Interview practice payment",
 };
 
 function isoOrEmpty(v: string | null | undefined): string {

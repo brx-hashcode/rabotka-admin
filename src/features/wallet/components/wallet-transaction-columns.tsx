@@ -12,6 +12,8 @@ const TX_TYPE_LABELS: Record<string, string> = {
   WELCOME_CREDIT: "Welcome Credit",
   REFERRAL_CREDIT: "Referral Credit",
   CONTACT_UNLOCK_DEBIT: "Contact Unlock",
+  INTERVIEW_PRACTICE_DEBIT: "Interview practice (wallet)",
+  INTERVIEW_PRACTICE_PAYMENT: "Interview practice payment",
   CONTACT_UNLOCK_CREDIT: "Contact Unlock Refund",
   CONTACT_UNLOCK_CREDIT_CONVERSION: "Unlock Expired",
   MOBILE_MONEY_TOPUP: "Top-up",

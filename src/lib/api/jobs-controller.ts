@@ -120,13 +120,32 @@ export type AdminJobOffersListParams = {
   status?: string[];
   employment_type?: string[];
   payment_flow?: string[];
+  /** ISO 3166-1 alpha-2 codes. */
+  country_code?: string[];
   /** Inclusive. Either bound may stand alone. */
   amount_min?: number;
   amount_max?: number;
   deleted?: boolean;
 };
 
+/** One value of a breakdown and how many live offers have it; null: not set. */
+export type AdminJobOfferCount = { value: string | null; count: number };
+
+/** `GET admin/job-offers/stats`: live offers, each breakdown most first. */
+export type AdminJobOfferStats = {
+  total: number;
+  status: AdminJobOfferCount[];
+  paymentFlow: AdminJobOfferCount[];
+  employmentType: AdminJobOfferCount[];
+  country: AdminJobOfferCount[];
+};
+
 export class AdminJobOffersController extends AdminBaseController {
+  async getStats(): Promise<AdminJobOfferStats> {
+    const url = this.createURL("/admin/job-offers/stats", new URLSearchParams());
+    return this.get<AdminJobOfferStats>(url);
+  }
+
   async getList(
     params: AdminJobOffersListParams,
   ): Promise<AdminJobOffersResponse> {
@@ -139,6 +158,8 @@ export class AdminJobOffersController extends AdminBaseController {
       searchParams.employment_type = params.employment_type;
     if (params.payment_flow?.length)
       searchParams.payment_flow = params.payment_flow;
+    if (params.country_code?.length)
+      searchParams.country_code = params.country_code;
     // Not `if (amount)` — 0 is a legitimate bound and truthiness would drop it.
     if (params.amount_min != null) searchParams.amount_min = params.amount_min;
     if (params.amount_max != null) searchParams.amount_max = params.amount_max;
@@ -226,6 +247,7 @@ export class AdminJobOffersController extends AdminBaseController {
 
 const controller = new AdminJobOffersController();
 export const getJobOffersList = controller.getList.bind(controller);
+export const getJobOfferStats = controller.getStats.bind(controller);
 export const bulkDeleteJobOffers = controller.bulkDelete.bind(controller);
 export const bulkRestoreJobOffers = controller.bulkRestore.bind(controller);
 export const bulkPurgeJobOffers = controller.bulkPurge.bind(controller);

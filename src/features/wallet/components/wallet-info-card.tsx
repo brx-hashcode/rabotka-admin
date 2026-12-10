@@ -98,6 +98,19 @@ export function WalletInfoCard() {
             : "Via wallet credit & mobile money"}
         </p>
       </StatCard>
+
+      <StatCard
+        title="Interview practice"
+        icon={IconWallet}
+        isLoading={isLoading}
+      >
+        <p className="text-2xl font-bold">
+          {(data?.interviewPractice?.amount ?? 0).toLocaleString()} FCFA
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {data?.interviewPractice?.count ?? 0} paid sessions
+        </p>
+      </StatCard>
     </div>
   );
 }

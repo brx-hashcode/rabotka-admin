@@ -8,6 +8,7 @@ export type JobActivityDataPoint = {
   date: string;
   jobCreated: number;
   byStatus: Record<
+    | "PENDING_APPROVAL"
     | "ACTIVE"
     | "PARTIALLY_FILLED"
     | "FILLED"

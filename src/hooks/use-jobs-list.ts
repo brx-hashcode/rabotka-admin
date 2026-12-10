@@ -18,6 +18,7 @@ export const jobsParsers = {
   status: parseAsArrayOf(parseAsString).withDefault([] as string[]),
   employment_type: parseAsArrayOf(parseAsString).withDefault([] as string[]),
   payment_flow: parseAsArrayOf(parseAsString).withDefault([] as string[]),
+  country_code: parseAsArrayOf(parseAsString).withDefault([] as string[]),
   // Nullable rather than defaulted: absent has to stay distinguishable from 0,
   // which is a bound someone can legitimately set.
   amount_min: parseAsInteger,
@@ -35,6 +36,7 @@ export function useJobsList() {
     status,
     employment_type,
     payment_flow,
+    country_code,
     amount_min,
     amount_max,
     deleted,
@@ -51,6 +53,7 @@ export function useJobsList() {
     status,
     employment_type,
     payment_flow,
+    country_code,
     amount_min,
     amount_max,
     deleted,
@@ -67,6 +70,9 @@ export function useJobsList() {
       : {}),
     ...(queryState.payment_flow?.length
       ? { payment_flow: queryState.payment_flow }
+      : {}),
+    ...(queryState.country_code?.length
+      ? { country_code: queryState.country_code }
       : {}),
     ...(queryState.amount_min != null
       ? { amount_min: queryState.amount_min }

@@ -79,18 +79,20 @@ export function PaymentRequestRowActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem
-            onClick={() =>
-              navigate({
-                to: "/profiles/$profileId",
-                params: { profileId: request.profileId },
-                search: { tab: "payments" },
-              })
-            }
-          >
-            <EyeIcon className="size-4" />
-            View profile
-          </DropdownMenuItem>
+          {request.profileId && (
+            <DropdownMenuItem
+              onClick={() =>
+                navigate({
+                  to: "/profiles/$profileId",
+                  params: { profileId: request.profileId! },
+                  search: { tab: "payments" },
+                })
+              }
+            >
+              <EyeIcon className="size-4" />
+              View profile
+            </DropdownMenuItem>
+          )}
           {canManageContent && (
             <>
               <DropdownMenuSeparator />
