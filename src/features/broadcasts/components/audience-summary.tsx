@@ -225,7 +225,7 @@ function ChannelBreakdown({
       {channels.includes("WHATSAPP") ? (
         <div className="text-muted-foreground border-none pt-1 text-xs">
           {fmt(data.freeWhatsapp)} of them wrote to us in the last 24h, so they
-          cost nothing. {fmt(data.billableWhatsapp)} need a paid template.
+          cost nothing. {fmt(data.billableWhatsapp)} first get a paid invitation.
         </div>
       ) : null}
     </dl>
