@@ -45,6 +45,12 @@ export type BusinessPlan = {
    * unlimited; 0: not included. Absent from a backend older than the field.
    */
   mailboxesLimit?: number | null;
+  /**
+   * WhatsApp Business numbers the team may connect for CV import, all
+   * together. Null: unlimited; 0: not included. Absent from a backend older
+   * than the field.
+   */
+  whatsappNumbersLimit?: number | null;
   includesPreselection: boolean;
   priorityVisibility: boolean;
   linkedinPosting: boolean;
