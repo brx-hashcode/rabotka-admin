@@ -17,9 +17,11 @@ type Props = Readonly<{
  * three-paragraph announcement going out.
  *
  * One block per channel, because they do NOT look alike and pretending
- * otherwise misleads. The WhatsApp template wraps the message in a greeting, a
- * sign-off and a CTA button — none of which exist in the in-app feed, where the
- * row itself is the tap target and the title is the whole header.
+ * otherwise misleads. On WhatsApp the message goes as written, with a button;
+ * outside the 24h window it is preceded by a short invitation (the approved
+ * template), and sent once they tap « Lire le message ». None of that exists
+ * in the in-app feed, where the row itself is the tap target and the title is
+ * the whole header.
  */
 export function MessagePreview({ title, body, link, channels, bare = false }: Props) {
   const empty = !title.trim() && !body.trim();
@@ -51,10 +53,19 @@ export function MessagePreview({ title, body, link, channels, bare = false }: Pr
 
       {channels.includes("WHATSAPP") ? (
         <ChannelBlock
-          label="WhatsApp"
-          note="The greeting, sign-off and button come from the approved template."
+          label="WhatsApp: anyone who wrote to us in the last 24h"
+          note="Sent as written, with your paragraphs."
         >
           <WhatsAppPreview title={title} body={body} />
+        </ChannelBlock>
+      ) : null}
+
+      {channels.includes("WHATSAPP") ? (
+        <ChannelBlock
+          label="WhatsApp: everyone else first gets"
+          note="The approved invitation (paid). Tapping « Lire le message » brings them the message above, free."
+        >
+          <WhatsAppInvitePreview title={title} />
         </ChannelBlock>
       ) : null}
 
@@ -111,20 +122,42 @@ function InAppPreview({
   );
 }
 
+/** The message as WhatsApp shows it whole: the title in bold, the text as typed, the button. */
 function WhatsAppPreview({
   title,
   body,
 }: Readonly<{ title: string; body: string }>) {
   return (
     <div className="space-y-2 text-sm">
-      <p>Bonjour Jean,</p>
       {title.trim() ? <p className="font-semibold">{title}</p> : null}
       {/* `whitespace-pre-line` because the paragraphs someone typed are part of
           the message, and WhatsApp keeps them. */}
       <p className="whitespace-pre-line">{body}</p>
-      <p className="text-muted-foreground">L’équipe Rabotka</p>
       <div className="bg-background rounded-md px-3 py-1.5 text-center text-xs font-medium">
         Ouvrir Rabotka
+      </div>
+    </div>
+  );
+}
+
+/** The approved invitation (rabotka_broadcast_invite_v1), word for word. */
+function WhatsAppInvitePreview({ title }: Readonly<{ title: string }>) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p>Bonjour Jean,</p>
+      <p>
+        L’équipe Rabotka vous a envoyé un message :{" "}
+        <span className="font-semibold">{title.trim() || "…"}</span>
+      </p>
+      <p>Touchez « Lire le message » pour le recevoir ici en entier.</p>
+      <p className="text-muted-foreground">Répondez Stop pour ne plus recevoir nos annonces.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="bg-background rounded-md px-3 py-1.5 text-center text-xs font-medium">
+          Lire le message
+        </div>
+        <div className="bg-background rounded-md px-3 py-1.5 text-center text-xs font-medium">
+          Stop
+        </div>
       </div>
     </div>
   );

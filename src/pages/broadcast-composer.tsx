@@ -57,8 +57,9 @@ const CHANNELS: {
   {
     value: "WHATSAPP",
     label: "WhatsApp",
-    // A normal message to anyone who wrote to us in the last 24h; the approved
-    // template (rabotka_broadcast_announcement_v1) to the rest. Never business
+    // The message as written to anyone who wrote to us in the last 24h; the
+    // rest first get the approved invitation (rabotka_broadcast_invite_v1),
+    // and the message once they tap « Lire le message ». Never business
     // accounts, never someone who opted out of announcements.
     hint: "Free for anyone who wrote to us in the last 24h, billed for the rest.",
   },
@@ -223,8 +224,8 @@ export default function BroadcastComposerPage() {
                 onChange={(e) => setBody(e.target.value)}
               />
               <p className="text-muted-foreground text-xs">
-                {body.length}/{BODY_MAX} — the WhatsApp template caps here, so
-                the limit applies even to an in-app-only send.
+                {body.length}/{BODY_MAX}: a WhatsApp message with a button
+                holds about this much, so the limit applies to every send.
               </p>
             </div>
 
@@ -382,8 +383,9 @@ export default function BroadcastComposerPage() {
                 (confirmCounts?.billable ?? 0) > 0 ? (
                   <p>
                     {confirmCounts?.billable.toLocaleString("fr-FR")} of them
-                    are outside the free 24-hour window and will be sent as paid
-                    templates.
+                    are outside the free 24-hour window: they first get a paid
+                    invitation, and the message when they tap « Lire le
+                    message ».
                   </p>
                 ) : null}
                 <p>
