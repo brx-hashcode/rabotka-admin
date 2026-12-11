@@ -69,6 +69,7 @@ const schema = z.object({
   recruitersLimit: quota,
   reviewersLimit: quota,
   mailboxesLimit: quota,
+  whatsappNumbersLimit: quota,
   includesPreselection: z.boolean(),
   priorityVisibility: z.boolean(),
   linkedinPosting: z.boolean(),
@@ -138,6 +139,15 @@ const CV_FIELDS = [
     placeholder: "Unlimited",
     hint: "Mailboxes the team connects to pick CVs from e-mails, all together. Each one is read only by whoever connected it. 0 = not in this plan.",
   },
+  {
+    name: "whatsappNumbersLimit",
+    label: "Connected WhatsApp numbers",
+    suffix: "numbers",
+    min: 0,
+    max: 50,
+    placeholder: "Unlimited",
+    hint: "WhatsApp Business numbers the team links to pick the CVs they receive, all together. Each one is seen only by whoever connected it, unless shared. 0 = not in this plan.",
+  },
 ] as const;
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
@@ -177,6 +187,7 @@ const EMPTY: FormInput = {
   recruitersLimit: 0,
   reviewersLimit: 0,
   mailboxesLimit: 3,
+  whatsappNumbersLimit: 1,
   includesPreselection: false,
   priorityVisibility: false,
   linkedinPosting: false,
@@ -304,6 +315,7 @@ function toForm(plan: BusinessPlan): FormInput {
     reviewersLimit: plan.reviewersLimit ?? "",
     // Absent from a backend older than the field: its default.
     mailboxesLimit: plan.mailboxesLimit === undefined ? 3 : (plan.mailboxesLimit ?? ""),
+    whatsappNumbersLimit: plan.whatsappNumbersLimit === undefined ? 1 : (plan.whatsappNumbersLimit ?? ""),
     includesPreselection: plan.includesPreselection,
     priorityVisibility: plan.priorityVisibility,
     linkedinPosting: plan.linkedinPosting,
@@ -356,7 +368,7 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: FormValues) => {
-      const { offerDraftsPerPeriod, identityChecksPerPeriod, testsPerPeriod, adminsLimit, recruitersLimit, reviewersLimit, mailboxesLimit, ...rest } = values;
+      const { offerDraftsPerPeriod, identityChecksPerPeriod, testsPerPeriod, adminsLimit, recruitersLimit, reviewersLimit, mailboxesLimit, whatsappNumbersLimit, ...rest } = values;
       const payload = {
         ...rest,
         description: values.description || null,
@@ -369,6 +381,7 @@ export function PlanDialog({ open, onOpenChange, plan, forBusiness, template, on
         ...(isEdit && plan.recruitersLimit === undefined ? {} : { recruitersLimit, reviewersLimit }),
         ...(isEdit && plan.adminsLimit === undefined ? {} : { adminsLimit }),
         ...(isEdit && plan.mailboxesLimit === undefined ? {} : { mailboxesLimit }),
+        ...(isEdit && plan.whatsappNumbersLimit === undefined ? {} : { whatsappNumbersLimit }),
         ...(!isEdit && forBusiness ? { businessId: forBusiness.id } : {}),
       };
       return isEdit ? updateBusinessPlan(plan.id, payload) : createBusinessPlan(payload);
