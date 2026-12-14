@@ -42,18 +42,6 @@ import { useRole } from "#/hooks/use-role";
 /** Matches BROADCAST_MESSAGE_VAR_MAX on the server. */
 const BODY_MAX = 700;
 
-/**
- * Turn WhatsApp broadcasts back on by deleting this flag and the `disabled`
- * line below.
- *
- * Off for now at the team's request. The channel is left ON SCREEN rather than
- * removed on purpose: an option that vanishes looks like a missing feature,
- * while a disabled one with a reason tells the next admin what is going on and
- * that it is coming back. Nothing about the backend leg is removed — a
- * broadcast created through the API can still carry WHATSAPP.
- */
-const WHATSAPP_ENABLED = false;
-
 const CHANNELS: {
   value: BroadcastChannel;
   label: string;
@@ -69,9 +57,11 @@ const CHANNELS: {
   {
     value: "WHATSAPP",
     label: "WhatsApp",
+    // The message as written to anyone who wrote to us in the last 24h; the
+    // rest first get the approved invitation (rabotka_broadcast_invite_v1),
+    // and the message once they tap « Lire le message ». Never business
+    // accounts, never someone who opted out of announcements.
     hint: "Free for anyone who wrote to us in the last 24h, billed for the rest.",
-    disabled: !WHATSAPP_ENABLED,
-    disabledReason: "Temporarily unavailable.",
   },
   {
     value: "EMAIL",
@@ -234,8 +224,8 @@ export default function BroadcastComposerPage() {
                 onChange={(e) => setBody(e.target.value)}
               />
               <p className="text-muted-foreground text-xs">
-                {body.length}/{BODY_MAX} — the WhatsApp template caps here, so
-                the limit applies even to an in-app-only send.
+                {body.length}/{BODY_MAX}: a WhatsApp message with a button
+                holds about this much, so the limit applies to every send.
               </p>
             </div>
 
@@ -393,8 +383,9 @@ export default function BroadcastComposerPage() {
                 (confirmCounts?.billable ?? 0) > 0 ? (
                   <p>
                     {confirmCounts?.billable.toLocaleString("fr-FR")} of them
-                    are outside the free 24-hour window and will be sent as paid
-                    templates.
+                    are outside the free 24-hour window: they first get a paid
+                    invitation, and the message when they tap « Lire le
+                    message ».
                   </p>
                 ) : null}
                 <p>

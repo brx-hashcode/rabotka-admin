@@ -218,6 +218,8 @@ export function PlanCard({ plan, canManage }: Readonly<PlanCardProps>) {
                     {plan.cvChatQuestions ? `${plan.cvChatQuestions} questions per CV` : "no chat"}
                     {plan.mailboxesLimit !== undefined &&
                       ` · ${plan.mailboxesLimit === 0 ? "no mailbox import" : quotaLabel(plan.mailboxesLimit, "mailboxes")}`}
+                    {plan.whatsappNumbersLimit !== undefined &&
+                      ` · ${plan.whatsappNumbersLimit === 0 ? "no WhatsApp import" : quotaLabel(plan.whatsappNumbersLimit, "WhatsApp numbers")}`}
                   </span>
                 </span>
               </li>
