@@ -17,11 +17,12 @@ export type AdminDemoRequest = {
   email: string;
   phone: string;
   company: string;
-  jobTitle: string;
+  /** Optional on the form since 2026-12-21. */
+  jobTitle: string | null;
   country: string;
   countryName: string;
-  /** A sign-up headcount bracket: 1-5, 6-20, 21-100, 100+. */
-  companySize: string;
+  /** A sign-up headcount bracket: 1-5, 6-20, 21-100, 100+; null when not given (optional since 2026-12-21). */
+  companySize: string | null;
   /** Feature slugs: analyse-cv, offres-candidatures… */
   interests: string[];
   message: string | null;

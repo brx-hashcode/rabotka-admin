@@ -130,7 +130,8 @@ function RequestInformation({
           <div className="min-w-0">
             <p className="truncate text-lg font-semibold">{demo.company}</p>
             <p className="text-muted-foreground text-sm">
-              {demo.countryName} · {demo.companySize} employees
+              {demo.countryName}
+              {demo.companySize && ` · ${demo.companySize} employees`}
             </p>
           </div>
         </div>
@@ -141,7 +142,7 @@ function RequestInformation({
           <Field label="Contact">
             {demo.lastName} {demo.firstName}
           </Field>
-          <Field label="Job title">{demo.jobTitle}</Field>
+          <Field label="Job title">{demo.jobTitle ?? "—"}</Field>
           <Field label="E-mail">
             <a className="hover:underline" href={`mailto:${demo.email}`}>
               {demo.email}
@@ -156,7 +157,9 @@ function RequestInformation({
             </a>
           </Field>
           <Field label="Country">{demo.countryName}</Field>
-          <Field label="Company size">{demo.companySize} employees</Field>
+          <Field label="Company size">
+            {demo.companySize ? `${demo.companySize} employees` : "—"}
+          </Field>
         </div>
 
         <Separator />
