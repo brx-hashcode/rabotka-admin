@@ -93,7 +93,7 @@ const dataColumns: ColumnDef<DemoRequest, unknown>[] = [
       >
         <ProfileCell
           name={row.original.company}
-          email={`${row.original.countryName} · ${row.original.companySize} employees`}
+          email={[row.original.countryName, row.original.companySize && `${row.original.companySize} employees`].filter(Boolean).join(" · ")}
         />
       </Link>
     ),
@@ -108,7 +108,7 @@ const dataColumns: ColumnDef<DemoRequest, unknown>[] = [
           {row.original.lastName} {row.original.firstName}
         </p>
         <p className="text-muted-foreground truncate text-xs">
-          {row.original.jobTitle} · {row.original.email}
+          {[row.original.jobTitle, row.original.email].filter(Boolean).join(" · ")}
         </p>
       </div>
     ),
