@@ -25,6 +25,7 @@ import { Textarea } from "#/components/ui/textarea";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Switch } from "#/components/ui/switch";
 import { Button } from "#/components/ui/button";
+import { Separator } from "#/components/ui/separator";
 import { LogoPicker } from "./logo-picker";
 import { appConfig } from "#/config";
 import { guardedFetch } from "#/lib/api/guarded-fetch";
@@ -34,6 +35,7 @@ import {
 } from "#/lib/api/oauth-apps-controller";
 import { SCOPE_LABELS, DEFAULT_SCOPES } from "../scopes";
 import { webhookUrlProblem, withIdentityCheck } from "../identity-check";
+import { OTP_SCOPE, WORKERS_SCOPE, withScope } from "../partner-services";
 
 /**
  * Uploads the logo and returns the URL Rabotka will serve it from.
@@ -106,15 +108,20 @@ const schema = z.object({
   allowedScopes: z.array(z.string()).min(1, "Choose at least one thing this app may see"),
   isSandbox: z.boolean(),
   identityCheck: z.boolean(),
+  otp: z.boolean(),
+  workers: z.boolean(),
   webhookUrl: z.string(),
 }).superRefine((values, ctx) => {
   if (!values.identityCheck) {
-    if (parseRedirectUris(values.redirectUris).length === 0) {
+    if (
+      !values.otp &&
+      !values.workers &&
+      parseRedirectUris(values.redirectUris).length === 0) {
       ctx.addIssue({
         code: "custom",
         path: ["redirectUris"],
         message:
-          "Add at least one sign-in return address, or turn on Identity check if the app only checks identities",
+          "Add at least one sign-in return address, or turn on a partner service (identity check, OTP codes, worker directory) if the app doesn't sign people in",
       });
     }
     return;
@@ -199,6 +206,8 @@ export function CreateAppModal({
       allowedScopes: [...DEFAULT_SCOPES],
       isSandbox: false,
       identityCheck: false,
+      otp: false,
+      workers: false,
       webhookUrl: "",
     },
   });
@@ -212,9 +221,14 @@ export function CreateAppModal({
         // Already a hosted URL by this point — the upload happened on pick.
         logoUrl: logoUrl ?? undefined,
         redirectUris: parseRedirectUris(values.redirectUris),
-        allowedScopes: withIdentityCheck(
-          values.allowedScopes,
-          values.identityCheck,
+        allowedScopes: withScope(
+          withScope(
+            withIdentityCheck(values.allowedScopes, values.identityCheck),
+            OTP_SCOPE,
+            values.otp,
+          ),
+          WORKERS_SCOPE,
+          values.workers,
         ),
         webhookUrl: values.identityCheck ? values.webhookUrl.trim() : undefined,
         isSandbox: values.isSandbox,
@@ -256,6 +270,7 @@ export function CreateAppModal({
               no logo previews the initials the consent screen will actually
               fall back to.
             */}
+            <FormSection title="The app" />
             <LogoPicker
               // The blob while uploading, the hosted URL once it lands.
               preview={localPreview ?? logoUrl}
@@ -318,6 +333,7 @@ export function CreateAppModal({
               )}
             />
 
+            <FormSection title="Login with Rabotka" />
             <FormField
               control={form.control}
               name="redirectUris"
@@ -394,6 +410,7 @@ export function CreateAppModal({
               )}
             />
 
+            <FormSection title="Identity check" />
             <FormField
               control={form.control}
               name="identityCheck"
@@ -446,12 +463,68 @@ export function CreateAppModal({
               />
             )}
 
+            <FormSection title="OTP codes" />
+            <FormField
+              control={form.control}
+              name="otp"
+              render={({ field }) => (
+                <FormItem>
+                  <label className="flex items-start justify-between gap-4 text-sm">
+                    <span>
+                      <span className="font-medium">OTP codes</span>
+                      <span className="text-muted-foreground block text-xs">
+                        Lets this partner have us send a one-time code to its
+                        own users on WhatsApp, from Rabotka's number, and check
+                        the code they type back. The partner never sees the
+                        code. Each code sent is paid from its balance.
+                      </span>
+                    </span>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </label>
+                </FormItem>
+              )}
+            />
+
+            <FormSection title="Worker directory" />
+            <FormField
+              control={form.control}
+              name="workers"
+              render={({ field }) => (
+                <FormItem>
+                  <label className="flex items-start justify-between gap-4 text-sm">
+                    <span>
+                      <span className="font-medium">Worker directory</span>
+                      <span className="text-muted-foreground block text-xs">
+                        Lets this partner list the workers of a trade —
+                        first name, initial, city, badge and rating, never a
+                        contact — and take one worker's phone and email. Each
+                        contact is paid once from its balance, and the worker
+                        is told.
+                      </span>
+                    </span>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </label>
+                </FormItem>
+              )}
+            />
+
             {/*
               Last, and on its own, because it is the one answer here that
               cannot be changed afterwards. Everything above is editable from
               the card; this is not, and an admin who ticks it by accident has
               to delete the app and issue new credentials.
             */}
+            <FormSection title="Test app" />
             <FormField
               control={form.control}
               name="isSandbox"
@@ -507,6 +580,17 @@ export function CreateAppModal({
   );
 }
 
+/** A titled divider between the groups of fields. */
+function FormSection({ title }: Readonly<{ title: string }>) {
+  return (
+    <div className="flex items-center gap-3 pt-2 first:pt-0">
+      <h3 className="text-muted-foreground shrink-0 text-xs font-semibold tracking-wide uppercase">
+        {title}
+      </h3>
+      <Separator className="flex-1" />
+    </div>
+  );
+}
 
 function messageFrom(error: unknown): string | null {
   if (typeof error !== "object" || error === null) return null;
