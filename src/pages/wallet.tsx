@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { Table as TableInstance } from "@tanstack/react-table";
 import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 import { IconDeviceMobile } from "@tabler/icons-react";
@@ -21,14 +22,14 @@ import {
   bulkRestoreWalletTransactions,
 } from "#/lib/api/wallet-controller";
 import {
-  WalletInfoCard,
+  WalletSummary,
   WalletTabsList,
   WalletExportMenu,
   DEFAULT_WALLET_TAB,
   walletTransactionColumns,
   walletPaymentColumns,
   WalletRevenueBarChart,
-  WalletRevenueRadarChart,
+  WalletRevenueSources,
   MobileMoneySheet,
   type WalletTab,
 } from "#/features/wallet";
@@ -253,6 +254,11 @@ export default function WalletPage() {
       DEFAULT_WALLET_TAB,
     ),
   );
+  const tableRef = useRef<HTMLDivElement>(null);
+  const showPayments = () => {
+    void setActiveTab("payments");
+    tableRef.current?.scrollIntoView({ block: "start" });
+  };
   const statsRange = useWalletStatsRange();
   const statsWindowLabel = describeRange(
     statsRange.created_from ?? "",
@@ -264,6 +270,7 @@ export default function WalletPage() {
     <div className="flex flex-col gap-6 pt-6">
       <PageListHeader
         title="Finance"
+        className="flex-wrap"
         description="Revenue, payments and wallet movements across the platform."
         actions={
           <div className="flex items-center gap-2">
@@ -277,14 +284,10 @@ export default function WalletPage() {
           </div>
         }
       />
-      <WalletInfoCard />
-      <div className="grid grid-cols-12 items-stretch gap-4">
-        <div className="col-span-12 min-h-0 lg:col-span-9">
-          <WalletRevenueBarChart />
-        </div>
-        <div className="col-span-12 min-h-0 lg:col-span-3">
-          <WalletRevenueRadarChart />
-        </div>
+      <WalletSummary onShowPayments={showPayments} />
+      <div className="text-foreground my-4 grid gap-10 border-y py-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-14">
+        <WalletRevenueBarChart />
+        <WalletRevenueSources windowLabel={statsWindowLabel} />
       </div>
       <MobileMoneySheet>
         <Tabs
@@ -292,7 +295,10 @@ export default function WalletPage() {
           onValueChange={(v) => setActiveTab(v as WalletTab)}
           className="w-full flex-col justify-start gap-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            ref={tableRef}
+            className="flex scroll-mt-28 flex-wrap items-center justify-between gap-3"
+          >
             <WalletTabsList />
             <div className="flex items-center gap-2">
               <SheetTrigger asChild>
