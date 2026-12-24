@@ -1,73 +1,108 @@
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "#/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
-  ChartTooltipContent,
   type ChartConfig,
 } from "#/components/ui/chart";
-import { getMonthlyRevenue } from "#/lib/api/wallet-controller";
+import { Skeleton } from "#/components/ui/skeleton";
+import {
+  getMonthlyRevenue,
+  type MonthlyRevenuePoint,
+} from "#/lib/api/wallet-controller";
+import { formatFcfa, formatMonthLabel } from "../format";
 
 const chartConfig = {
   revenue: {
-    label: "Revenue (FCFA)",
-    color: "var(--chart-1)",
+    label: "Revenue",
+    theme: { light: "#2a78d6", dark: "#3987e5" },
   },
 } satisfies ChartConfig;
 
-function formatMonthLabel(month: string): string {
-  return new Date(month + "-01").toLocaleString("en", { month: "short" });
+const compact = new Intl.NumberFormat("en", { notation: "compact" });
+
+/** One style per axis: 10K / 20K once it reaches 10,000, in full below. */
+const formatTick = (value: number, max: number) =>
+  max >= 10_000 ? compact.format(value) : value.toLocaleString("en-US");
+
+function MonthTooltip({
+  active,
+  payload,
+}: Readonly<{
+  active?: boolean;
+  payload?: { payload?: MonthlyRevenuePoint }[];
+}>) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+  return (
+    <div className="bg-popover text-popover-foreground rounded-lg border px-3 py-2 text-xs shadow-md">
+      <p className="text-muted-foreground">
+        {formatMonthLabel(point.month)} {point.month.slice(0, 4)}
+      </p>
+      <p className="mt-0.5 text-sm font-medium">{formatFcfa(point.revenue)}</p>
+    </div>
+  );
 }
 
 export function WalletRevenueBarChart() {
-  const calendarYear = new Date().getFullYear();
-
-  const { data: raw = [] } = useQuery({
-    queryKey: ["admin", "wallet", "monthly-revenue", calendarYear],
-    queryFn: () => getMonthlyRevenue(calendarYear),
+  const year = new Date().getFullYear();
+  const { data = [], isLoading, isError } = useQuery({
+    queryKey: ["admin", "wallet", "monthly-revenue", year],
+    queryFn: () => getMonthlyRevenue(year),
   });
+  const max = Math.max(0, ...data.map((d) => d.revenue));
 
-  const chartData = raw.map((d) => ({
-    ...d,
-    monthLabel: formatMonthLabel(d.month),
-  }));
+  let body = (
+    <ChartContainer
+      config={chartConfig}
+      className="mt-6 aspect-auto! h-64 w-full"
+    >
+      <BarChart accessibilityLayer data={data} margin={{ left: 0, right: 0 }}>
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="month"
+          tickFormatter={formatMonthLabel}
+          tickLine={false}
+          tickMargin={10}
+          axisLine={false}
+        />
+        <YAxis
+          width={44}
+          tickCount={5}
+          allowDecimals={false}
+          tickFormatter={(value: number) => formatTick(value, max)}
+          tickLine={false}
+          axisLine={false}
+        />
+        <ChartTooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+          content={<MonthTooltip />}
+        />
+        <Bar
+          dataKey="revenue"
+          fill="var(--color-revenue)"
+          maxBarSize={24}
+          radius={[4, 4, 0, 0]}
+        />
+      </BarChart>
+    </ChartContainer>
+  );
+  if (isLoading) body = <Skeleton className="mt-6 h-64 w-full" />;
+  else if (isError || max === 0) {
+    body = (
+      <p className="text-muted-foreground mt-6 flex h-64 items-center justify-center text-sm">
+        {isError
+          ? "The figures could not be loaded. Refresh to try again."
+          : `No revenue in ${year} yet.`}
+      </p>
+    );
+  }
 
   return (
-    <Card className="flex h-[320px] flex-col overflow-hidden">
-      <CardHeader>
-        <CardTitle>Monthly Revenue</CardTitle>
-        <CardDescription>
-          Jan – Dec {calendarYear}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 pb-4">
-        <ChartContainer
-          config={chartConfig}
-          className="h-full w-full aspect-auto!"
-        >
-          <BarChart accessibilityLayer data={chartData}>
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="monthLabel"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-            />
-            <ChartTooltip
-              cursor={false}
-              content={<ChartTooltipContent hideLabel />}
-            />
-            <Bar dataKey="revenue" fill="var(--color-revenue)" radius={8} />
-          </BarChart>
-        </ChartContainer>
-      </CardContent>
-    </Card>
+    <section aria-label="Monthly revenue" className="min-w-0">
+      <h2 className="font-semibold">Monthly revenue</h2>
+      <p className="text-muted-foreground text-sm">FCFA, all of {year}</p>
+      {body}
+    </section>
   );
 }

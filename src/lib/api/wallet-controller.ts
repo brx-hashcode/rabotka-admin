@@ -283,14 +283,6 @@ class AdminWalletController extends AdminBaseController {
     return this.get<MonthlyRevenuePoint[]>(url);
   }
 
-  /** Rolling window of `months` months ending at the current month (for radar chart). */
-  async getRollingMonthlyRevenue(months: number): Promise<MonthlyRevenuePoint[]> {
-    const qs = new URLSearchParams();
-    qs.set("rollingMonths", String(months));
-    const url = this.createURL("/admin/wallet/monthly-revenue", qs);
-    return this.get<MonthlyRevenuePoint[]>(url);
-  }
-
   async getMobileMoneyBalance(): Promise<AdminMobileMoneyBalanceResult> {
     const url = this.createURL(
       "/admin/wallet/mobile-money/balance",
@@ -449,8 +441,6 @@ export const getWalletInfo = controller.getInfo.bind(controller);
 export const getWalletTransactions = controller.getTransactions.bind(controller);
 export const getWalletPayments = controller.getPayments.bind(controller);
 export const getMonthlyRevenue = controller.getMonthlyRevenue.bind(controller);
-export const getRollingMonthlyRevenue =
-  controller.getRollingMonthlyRevenue.bind(controller);
 export const downloadAdminInvoice = controller.downloadInvoice.bind(controller);
 export const fetchAdminInvoiceBlob = controller.fetchInvoiceBlob.bind(controller);
 export const getMobileMoneyBalance =
