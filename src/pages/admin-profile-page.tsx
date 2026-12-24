@@ -1,15 +1,15 @@
-import { useState, useEffect, useRef } from "react";
+import { Children, useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSocketStore } from "#/stores/use-socket-store";
 import {
-  IconShield,
-  IconMoon,
-  IconSun,
   IconBell,
+  IconDeviceDesktop,
   IconDeviceMobile,
+  IconMail,
+  IconMoon,
+  IconShieldCheck,
+  IconShieldLock,
+  IconSun,
 } from "@tabler/icons-react";
-import QrCodeStyling from "qr-code-styling";
-import { getRoundedLogoDataUrl } from "#/lib/qr-utils";
 
 import { toast } from "sonner";
 import { useAdminProfile } from "#/hooks/use-admin-profile";
@@ -18,346 +18,113 @@ import { Avatar, AvatarFallback } from "#/components/ui/avatar";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Switch } from "#/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
+import { Card, CardContent } from "#/components/ui/card";
 import { Badge } from "#/components/ui/badge";
-import {
-  generatePhonePairingOtp,
-  unpairPhone,
-  totpSetup,
-  totpEnable,
-  totpDisable,
-} from "#/lib/api/auth-controller";
+import { totpSetup, totpEnable, totpDisable } from "#/lib/api/auth-controller";
 import { friendlyError } from "#/lib/api/friendly-error";
 import { TEAM_ROLE_LABELS, labelOf } from "#/lib/status-labels";
+import { cn } from "#/lib/utils";
 
-const FieldLabel = ({ children }: Readonly<{ children: React.ReactNode }>) => {
+/** One block of settings: what it is on the left, its controls on the right. */
+function Section({
+  title,
+  description,
+  children,
+}: Readonly<{ title: string; description: string; children: React.ReactNode }>) {
   return (
-    <label className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
-      {children}
-    </label>
-  );
-};
-
-
-type PairingPhase =
-  | "idle"
-  | "confirm-repair"
-  | "name-input"
-  | "show-code"
-  | "generating"
-  | "error";
-
-function PhonePairingCard({
-  phonePairedAt,
-  phoneName,
-  totpEnabled,
-}: Readonly<{
-  phonePairedAt: string | null;
-  phoneName: string | null;
-  totpEnabled: boolean;
-}>) {
-  const [phase, setPhase] = useState<PairingPhase>("idle");
-  const [inputName, setInputName] = useState("");
-  const [otp, setOtp] = useState("");
-  const [qrUrl, setQrUrl] = useState("");
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const [errorMsg, setErrorMsg] = useState("");
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const prevPairedAt = useRef<string | null>(phonePairedAt);
-  const qrContainerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (phonePairedAt !== prevPairedAt.current) {
-      const prev = prevPairedAt.current;
-      prevPairedAt.current = phonePairedAt;
-      // Only reset the card when pairing completes (null → date).
-      // When re-pair clears the DB (date → null), the OTP/QR screen
-      // must stay visible so the phone can still scan and verify.
-      if (phonePairedAt !== null && prev === null) {
-        clearTimer();
-        setPhase("idle");
-        setOtp("");
-        setQrUrl("");
-        setErrorMsg("");
-      }
-    }
-  }, [phonePairedAt]);
-
-  function clearTimer() {
-    if (timerRef.current) clearInterval(timerRef.current);
-  }
-
-  function startCountdown(seconds: number) {
-    clearTimer();
-    setSecondsLeft(seconds);
-    timerRef.current = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          clearTimer();
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-  }
-
-  useEffect(() => () => clearTimer(), []);
-
-  useEffect(() => {
-    if (!qrUrl || !qrContainerRef.current) return;
-    const container = qrContainerRef.current;
-    getRoundedLogoDataUrl("/rabotka-logo.png", 48, 12).then((logoDataUrl) => {
-      const qr = new QrCodeStyling({
-        width: 120,
-        height: 120,
-        margin: 0,
-        data: qrUrl,
-        image: logoDataUrl,
-        dotsOptions: { type: "rounded", color: "#252525" },
-        cornersSquareOptions: { type: "extra-rounded", color: "#37a148" },
-        cornersDotOptions: { type: "rounded", color: "#252525" },
-        backgroundOptions: { color: "#f5f5f5" },
-        imageOptions: { margin: 3 },
-        qrOptions: { errorCorrectionLevel: "H" },
-      });
-      container.innerHTML = "";
-      qr.append(container);
-    });
-  }, [qrUrl]);
-
-  async function handleUnpair() {
-    setPhase("generating");
-    try {
-      await unpairPhone();
-      handleReset();
-    } catch (err: unknown) {
-      setErrorMsg(
-        friendlyError(err, "Couldn't disconnect the phone. Try again."),
-      );
-      setPhase("error");
-    }
-  }
-
-  async function handleGenerate() {
-    const name = inputName.trim();
-    if (!name) return;
-
-    setPhase("generating");
-    try {
-      const result = await generatePhonePairingOtp(name);
-      const base = globalThis.location.origin;
-
-      setOtp(result.otp);
-      setQrUrl(`${base}/auth/phone-pair?u=${result.userId}`);
-      startCountdown(result.expiresIn);
-      setPhase("show-code");
-    } catch (err: unknown) {
-      setErrorMsg(
-        friendlyError(err, "Couldn't generate the code. Try again."),
-      );
-      setPhase("error");
-    }
-  }
-
-  function handleReset() {
-    clearTimer();
-    setPhase("idle");
-    setInputName("");
-    setOtp("");
-    setQrUrl("");
-    setErrorMsg("");
-  }
-
-  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
-  const expired = secondsLeft === 0 && phase === "show-code";
-
-  return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-          <IconDeviceMobile className="size-4" />
-          Link your phone
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {phase === "idle" && (
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className={`size-8 rounded-full flex items-center justify-center shrink-0 ${phonePairedAt ? "bg-primary/10" : "bg-muted"}`}
-              >
-                <IconDeviceMobile
-                  className={`size-4 ${phonePairedAt ? "text-primary" : "text-muted-foreground"}`}
-                />
-              </div>
-              <div className="min-w-0">
-                {phonePairedAt ? (
-                  <>
-                    <p className="text-sm font-medium truncate">
-                      {phoneName ?? "Phone"}
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      Paired on {new Date(phonePairedAt).toLocaleDateString()}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm font-medium">No phone paired</p>
-                    <p className="text-muted-foreground text-xs">
-                      {totpEnabled
-                        ? "Link your phone to sign in by scanning a QR code."
-                        : "Turn on two-step sign-in before linking a phone."}
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-            <Button
-              size="sm"
-              variant={phonePairedAt ? "outline" : "default"}
-              onClick={() =>
-                setPhase(phonePairedAt ? "confirm-repair" : "name-input")
-              }
-              className="shrink-0"
-              disabled={totpEnabled === false}
-              title={
-                totpEnabled ? undefined : "Turn on two-step sign-in first"
-              }
-            >
-              {phonePairedAt ? "Link again" : "Link a phone"}
-            </Button>
-          </div>
-        )}
-
-        {phase === "confirm-repair" && (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              This will immediately disconnect{" "}
-              <strong>{phoneName ?? "the current phone"}</strong>. The old
-              device will no longer be able to log in via QR code.
-            </p>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={handleReset}>
-                Cancel
-              </Button>
-              <Button size="sm" variant="destructive" onClick={handleUnpair}>
-                Unlink phone
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {phase === "name-input" && (
-          <div className="flex flex-col gap-3">
-            <div className="space-y-1.5">
-              <FieldLabel>Phone name</FieldLabel>
-              <Input
-                value={inputName}
-                onChange={(e) => setInputName(e.target.value)}
-                placeholder="e.g. My iPhone"
-                onKeyDown={(e) => e.key === "Enter" && void handleGenerate()}
-                autoFocus
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={handleReset}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => void handleGenerate()}
-                disabled={!inputName.trim()}
-              >
-                Continue
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {phase === "generating" && (
-          <div className="flex items-center gap-2 text-muted-foreground text-sm">
-            <div className="size-4 animate-spin rounded-full border-2 border-muted border-t-foreground" />
-            Generating code…
-          </div>
-        )}
-
-        {phase === "show-code" && (
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <div className="shrink-0 overflow-hidden rounded-xl border-2 p-0 border-foreground bg-white self-start shadow-sm">
-                <div ref={qrContainerRef} />
-              </div>
-              <div className="flex flex-col gap-3">
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1.5">
-                    Enter this code on your phone
-                  </p>
-                  <p className="font-mono text-3xl font-bold tracking-[0.3em] tabular-nums">
-                    {otp}
-                  </p>
-                </div>
-                <div
-                  className={`text-xs font-medium ${expired ? "text-destructive" : "text-muted-foreground"}`}
-                >
-                  {expired ? (
-                    "Code expired"
-                  ) : (
-                    <>
-                      Expires in{" "}
-                      <span className="font-mono text-foreground">
-                        {minutes}:{seconds}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <p className="text-muted-foreground text-xs">
-                  Scan the QR code with your phone, or open the link on it, then
-                  enter the code above.
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              {expired && (
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setPhase("name-input");
-                  }}
-                >
-                  Regenerate
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {phase === "error" && (
-          <div className="flex flex-col gap-3">
-            <p className="text-destructive text-sm">{errorMsg}</p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleReset}
-              className="self-start"
-            >
-              Try again
-            </Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <section className="grid gap-4 border-t pt-8 lg:grid-cols-[minmax(0,260px)_1fr] lg:gap-10">
+      <div>
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="text-muted-foreground mt-1 text-sm">{description}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
-type TotpPhase = "idle" | "setup" | "confirm" | "disable" | "loading";
+/** A row inside a settings card: icon, label and hint, then its control. */
+function SettingRow({
+  icon,
+  title,
+  hint,
+  badge,
+  action,
+  children,
+}: Readonly<{
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  badge?: React.ReactNode;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}>) {
+  // `{cond && <X/>}` children arrive as an array of `false` when nothing shows.
+  const hasBody = Children.toArray(children).length > 0;
+  return (
+    <div className="p-5">
+      <div className="flex items-start gap-4">
+        <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg">
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-medium">{title}</p>
+            {badge}
+          </div>
+          <p className="text-muted-foreground mt-0.5 text-sm">{hint}</p>
+        </div>
+        {action && <div className="shrink-0 self-center">{action}</div>}
+      </div>
+      {hasBody && <div className="mt-5 sm:pl-14">{children}</div>}
+    </div>
+  );
+}
 
-function TotpCard({ totpEnabled, onChanged }: Readonly<{ totpEnabled: boolean; onChanged: () => void }>) {
+function StatusBadge({ on, onLabel, offLabel }: Readonly<{ on: boolean; onLabel: string; offLabel: string }>) {
+  return (
+    <Badge
+      variant="secondary"
+      className={cn(
+        "rounded-full px-2 py-0 text-[11px] font-medium",
+        on ? "bg-primary/15 text-primary" : "text-muted-foreground",
+      )}
+    >
+      {on ? onLabel : offLabel}
+    </Badge>
+  );
+}
+
+function CodeInput({ value, onChange }: Readonly<{ value: string; onChange: (value: string) => void }>) {
+  return (
+    <Input
+      type="text"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      placeholder="000000"
+      maxLength={6}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replaceAll(/\D/g, ""))}
+      className="max-w-56 text-center font-mono text-xl tracking-widest"
+      autoFocus
+    />
+  );
+}
+
+type TotpPhase = "idle" | "setup" | "disable" | "loading";
+
+/** Two-step sign-in, and the QR sign-in that depends on it. */
+function SecurityCard({ totpEnabled, onChanged }: Readonly<{ totpEnabled: boolean; onChanged: () => void }>) {
   const [phase, setPhase] = useState<TotpPhase>("idle");
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+
+  function reset() {
+    setPhase("idle");
+    setCode("");
+    setError("");
+  }
 
   async function handleStartSetup() {
     setPhase("loading");
@@ -378,8 +145,7 @@ function TotpCard({ totpEnabled, onChanged }: Readonly<{ totpEnabled: boolean; o
     try {
       await totpEnable(code);
       toast.success("Two-step sign-in is on");
-      setCode("");
-      setPhase("idle");
+      reset();
       onChanged();
     } catch (err: unknown) {
       setError(friendlyError(err, "That code isn't right. Check it and try again."));
@@ -391,138 +157,143 @@ function TotpCard({ totpEnabled, onChanged }: Readonly<{ totpEnabled: boolean; o
     try {
       await totpDisable(code);
       toast.success("Two-step sign-in is off");
-      setCode("");
-      setPhase("idle");
+      reset();
       onChanged();
     } catch (err: unknown) {
       setError(friendlyError(err, "That code isn't right. Check it and try again."));
     }
   }
 
-  return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
-          <IconShield className="size-4" />
-          Two-step sign-in
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {phase === "idle" && (
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              {totpEnabled ? (
-                <>
-                  <p className="text-sm font-medium">Two-step sign-in is on</p>
-                  <p className="text-xs text-muted-foreground">Signing in needs the code we email you and a code from your phone.</p>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-medium">Two-step sign-in is off</p>
-                  <p className="text-xs text-muted-foreground">Ask for a second code from your phone when signing in, for extra safety.</p>
-                </>
-              )}
-            </div>
-            <Button
-              size="sm"
-              variant={totpEnabled ? "outline" : "default"}
-              onClick={() => totpEnabled ? setPhase("disable") : void handleStartSetup()}
-              className="shrink-0"
-            >
-              {totpEnabled ? "Turn off" : "Turn on"}
-            </Button>
-          </div>
-        )}
+  const totpAction =
+    phase === "idle" ? (
+      <Button
+        size="sm"
+        variant={totpEnabled ? "outline" : "default"}
+        onClick={() => (totpEnabled ? setPhase("disable") : void handleStartSetup())}
+      >
+        {totpEnabled ? "Turn off" : "Turn on"}
+      </Button>
+    ) : undefined;
 
+  return (
+    <Card className="gap-0 divide-y py-0">
+      <SettingRow
+        icon={<IconShieldLock className="size-5" />}
+        title="Two-step sign-in"
+        badge={<StatusBadge on={totpEnabled} onLabel="On" offLabel="Off" />}
+        hint={
+          totpEnabled
+            ? "Signing in asks for the code we email you, then a code from your code app."
+            : "Add a code from a code app (Google Authenticator, Authy) to every sign-in."
+        }
+        action={totpAction}
+      >
         {phase === "loading" && (
-          <div className="flex items-center gap-2 text-muted-foreground text-sm">
-            <div className="size-4 animate-spin rounded-full border-2 border-muted border-t-foreground" />
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <div className="border-muted border-t-foreground size-4 animate-spin rounded-full border-2" />
             Setting up…
           </div>
         )}
 
+        {phase === "idle" && !!error && <p className="text-destructive text-sm">{error}</p>}
+
         {phase === "setup" && qrDataUrl && (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
-              Scan this QR code with a code app on your phone (such as Google Authenticator or Authy), then enter the 6-digit code it shows.
-            </p>
-            <div className="flex justify-center">
-              <img src={qrDataUrl} alt="QR code for your code app" className="h-44 w-44 rounded-lg border border-border" />
-            </div>
-            <p className="text-center text-xs text-muted-foreground break-all">
-              Can't scan? Type this key in the app: <span className="font-mono font-medium">{secret}</span>
-            </p>
-            <Input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="000000"
-              maxLength={6}
-              value={code}
-              onChange={(e) =>
-                setCode(e.target.value.replaceAll(/\D/g, ""))
-              }
-              className="text-center text-xl tracking-widest font-mono"
-              autoFocus
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <img
+              src={qrDataUrl}
+              alt="QR code for your code app"
+              className="size-40 shrink-0 rounded-lg border bg-white p-2"
             />
-            {error && <p className="text-sm text-destructive text-center">{error}</p>}
-            <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={() => { setPhase("idle"); setCode(""); setError(""); }}>
-                Cancel
-              </Button>
-              <Button
-                className="flex-1"
-                disabled={code.length !== 6}
-                onClick={() => void handleEnable()}
-              >
-                Confirm
-              </Button>
+            <div className="flex min-w-0 flex-col gap-3">
+              <p className="text-muted-foreground text-sm">
+                Scan this code with your code app, then enter the 6-digit code it shows.
+              </p>
+              <p className="text-muted-foreground text-xs break-all">
+                Can't scan? Type this key in the app:{" "}
+                <span className="text-foreground font-mono font-medium">{secret}</span>
+              </p>
+              <CodeInput value={code} onChange={setCode} />
+              {error && <p className="text-destructive text-sm">{error}</p>}
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={reset}>
+                  Cancel
+                </Button>
+                <Button size="sm" disabled={code.length !== 6} onClick={() => void handleEnable()}>
+                  Turn on
+                </Button>
+              </div>
             </div>
           </div>
         )}
 
         {phase === "disable" && (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">
-              Enter the code your code app shows now to turn off two-step sign-in.
+          <div className="flex flex-col gap-3">
+            <p className="text-muted-foreground text-sm">
+              Enter the code your code app shows now. Signing in will need only the emailed code, and QR sign-in
+              stops working.
             </p>
-            <Input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="000000"
-              maxLength={6}
-              value={code}
-              onChange={(e) =>
-                setCode(e.target.value.replaceAll(/\D/g, ""))
-              }
-              className="text-center text-xl tracking-widest font-mono"
-              autoFocus
-            />
-            {error && <p className="text-sm text-destructive text-center">{error}</p>}
+            <CodeInput value={code} onChange={setCode} />
+            {error && <p className="text-destructive text-sm">{error}</p>}
             <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={() => { setPhase("idle"); setCode(""); setError(""); }}>
+              <Button variant="outline" size="sm" onClick={reset}>
                 Cancel
               </Button>
               <Button
                 variant="destructive"
-                className="flex-1"
+                size="sm"
                 disabled={code.length !== 6}
                 onClick={() => void handleDisable()}
               >
-                Disable 2FA
+                Turn off
               </Button>
             </div>
           </div>
         )}
-      </CardContent>
+      </SettingRow>
+
+      <SettingRow
+        icon={<IconDeviceMobile className="size-5" />}
+        title="Sign in with your phone"
+        badge={<StatusBadge on={totpEnabled} onLabel="Available" offLabel="Needs two-step sign-in" />}
+        hint={
+          totpEnabled
+            ? "Any phone where you're signed in to the admin can approve your sign-ins. There's nothing to link."
+            : "Turn on two-step sign-in above to approve sign-ins from a phone where you're signed in to the admin."
+        }
+      >
+        {totpEnabled && (
+          <ol className="text-muted-foreground flex flex-col gap-2 text-sm">
+            {[
+              "To use a phone, open the admin in its browser and sign in as usual, once.",
+              "On a computer, choose « Sign in with QR code » on the sign-in page and scan it with that phone.",
+              "Check the phone names the right browser, tap Approve, then enter your code-app code on the computer.",
+            ].map((step, i) => (
+              <li key={step} className="flex gap-3">
+                <span className="bg-muted text-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium">
+                  {i + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+            <li className="pl-8 text-xs">To stop a phone approving, sign out of the admin on it.</li>
+          </ol>
+        )}
+      </SettingRow>
     </Card>
   );
 }
 
+type ThemeChoice = "light" | "dark" | "system";
+
+const THEME_CHOICES: ReadonlyArray<{ value: ThemeChoice; label: string; icon: React.ReactNode }> = [
+  { value: "light", label: "Light", icon: <IconSun className="size-4" /> },
+  { value: "dark", label: "Dark", icon: <IconMoon className="size-4" /> },
+  { value: "system", label: "System", icon: <IconDeviceDesktop className="size-4" /> },
+];
+
 export default function AdminProfilePage() {
   const { admin, isLoading, updateAdmin, isUpdating } = useAdminProfile();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const queryClient = useQueryClient();
 
   const [firstName, setFirstName] = useState("");
@@ -532,10 +303,7 @@ export default function AdminProfilePage() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => {
     const stored = localStorage.getItem("browserNotificationsEnabled");
     if (stored !== null) return stored === "true";
-    return (
-      typeof Notification !== "undefined" &&
-      Notification.permission === "granted"
-    );
+    return typeof Notification !== "undefined" && Notification.permission === "granted";
   });
 
   useEffect(() => {
@@ -547,36 +315,20 @@ export default function AdminProfilePage() {
     }
   }, [admin]);
 
-  const socket = useSocketStore((s) => s.socket);
-  useEffect(() => {
-    if (!socket) return;
-    async function onPhonePaired() {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "me"] });
-    }
-    socket.on("phone:paired", onPhonePaired);
-    return () => {
-      socket.off("phone:paired", onPhonePaired);
-    };
-  }, [socket, queryClient]);
-
   useEffect(() => {
     function syncPermission() {
-      if (
-        typeof Notification !== "undefined" &&
-        Notification.permission === "denied"
-      ) {
+      if (typeof Notification !== "undefined" && Notification.permission === "denied") {
         setNotificationsEnabled(false);
         localStorage.setItem("browserNotificationsEnabled", "false");
       }
     }
     document.addEventListener("visibilitychange", syncPermission);
-    return () =>
-      document.removeEventListener("visibilitychange", syncPermission);
+    return () => document.removeEventListener("visibilitychange", syncPermission);
   }, []);
 
   async function enableNotifications() {
     if (typeof Notification === "undefined") {
-      toast.error("Browser notifications are not supported.");
+      toast.error("This browser can't show notifications.");
       return;
     }
     if (Notification.permission === "denied") {
@@ -587,15 +339,11 @@ export default function AdminProfilePage() {
       return;
     }
     const permission =
-      Notification.permission === "granted"
-        ? "granted"
-        : await Notification.requestPermission();
+      Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
     const granted = permission === "granted";
     setNotificationsEnabled(granted);
     localStorage.setItem("browserNotificationsEnabled", String(granted));
-    if (!granted) {
-      toast.error("Notification permission was not granted.");
-    }
+    if (!granted) toast.error("Notification permission was not granted.");
   }
 
   function disableNotifications() {
@@ -603,9 +351,7 @@ export default function AdminProfilePage() {
     setNotificationsEnabled(false);
   }
 
-  const isDirty =
-    firstName !== initialFirstName || lastName !== initialLastName;
-  const isDarkMode = resolvedTheme === "dark";
+  const isDirty = firstName !== initialFirstName || lastName !== initialLastName;
 
   const handleSave = async () => {
     await updateAdmin({ firstName, lastName });
@@ -615,8 +361,9 @@ export default function AdminProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <p className="text-muted-foreground text-sm">Loading…</p>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 pt-6">
+        <div className="bg-muted h-28 animate-pulse rounded-xl" />
+        <div className="bg-muted h-56 animate-pulse rounded-xl" />
       </div>
     );
   }
@@ -624,142 +371,136 @@ export default function AdminProfilePage() {
   if (!admin) return null;
 
   const fullName = [admin.firstName, admin.lastName].filter(Boolean).join(" ");
-  const initials = fullName
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0] ?? "")
-    .join("")
-    .toUpperCase()
-    .slice(0, 2) || "?";
+  const initials =
+    fullName
+      .trim()
+      .split(/\s+/)
+      .map((p) => p[0] ?? "")
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "?";
+  const roleLabel = labelOf(TEAM_ROLE_LABELS, admin.role);
+  const totpEnabled = admin.totpEnabled ?? false;
 
   return (
-    <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-3">
-      <div className="lg:col-span-1">
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 pt-8 text-center">
-            <Avatar className="border-border size-24 border-4 shadow-md">
-              <AvatarFallback className="bg-primary text-primary-foreground text-2xl font-semibold">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <div className="space-y-1">
-              <p className="text-lg font-semibold">{fullName}</p>
-              <p className="text-muted-foreground text-sm">{admin.email}</p>
-              <Badge variant="secondary" className="mt-1 gap-1">
-                <IconShield className="size-3" />
-                {admin.role}
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pt-6 pb-12">
+      <Card className="py-0">
+        <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
+          <Avatar className="size-16 shrink-0">
+            <AvatarFallback className="bg-primary text-primary-foreground text-xl font-semibold">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold">{fullName}</h1>
+            <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-sm">
+              <IconMail className="size-4 shrink-0" />
+              <span className="truncate">{admin.email}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="secondary" className="gap-1 rounded-full">
+              <IconShieldCheck className="size-3.5" />
+              {roleLabel}
+            </Badge>
+            <StatusBadge on={totpEnabled} onLabel="Two-step sign-in on" offLabel="Two-step sign-in off" />
+          </div>
+        </CardContent>
+      </Card>
 
-      <div className="flex flex-col gap-6 lg:col-span-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase">
-              Your details
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+      <Section
+        title="Your details"
+        description="Your name as teammates see it in chats, logs and assignments. Email and role are set by a super admin."
+      >
+        <Card className="py-0">
+          <CardContent className="flex flex-col gap-5 p-6">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <FieldLabel>First Name</FieldLabel>
-                <Input
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="First name"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <FieldLabel>Last Name</FieldLabel>
-                <Input
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Last name"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <FieldLabel>Email</FieldLabel>
+              <Field label="First name">
+                <Input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="First name" />
+              </Field>
+              <Field label="Last name">
+                <Input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="Last name" />
+              </Field>
+              <Field label="Email">
                 <Input value={admin.email} disabled />
-              </div>
-              <div className="space-y-1.5">
-                <FieldLabel>Role</FieldLabel>
-                <Input value={labelOf(TEAM_ROLE_LABELS, admin.role)} disabled />
-              </div>
+              </Field>
+              <Field label="Role">
+                <Input value={roleLabel} disabled />
+              </Field>
             </div>
-            <div className="flex justify-end">
+            <div className="flex items-center justify-end gap-3">
+              {isDirty && <span className="text-muted-foreground text-xs">Unsaved changes</span>}
               <Button onClick={handleSave} disabled={!isDirty || isUpdating}>
                 {isUpdating ? "Saving…" : "Save"}
               </Button>
             </div>
           </CardContent>
         </Card>
+      </Section>
 
-        <PhonePairingCard
-          phonePairedAt={admin.phonePairedAt ?? null}
-          phoneName={admin.phoneName ?? null}
-          totpEnabled={admin.totpEnabled ?? false}
-        />
-
-        <TotpCard
-          totpEnabled={admin.totpEnabled ?? false}
+      <Section
+        title="Security"
+        description="How you sign in. Two-step sign-in protects your account if someone gets into your email."
+      >
+        <SecurityCard
+          totpEnabled={totpEnabled}
           onChanged={() => {
-            queryClient
-              .invalidateQueries({ queryKey: ["admin", "me"] })
-              .catch(() => undefined);
+            queryClient.invalidateQueries({ queryKey: ["admin", "me"] }).catch(() => undefined);
           }}
         />
+      </Section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase">
-              Preferences
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {isDarkMode ? (
-                  <IconMoon className="text-muted-foreground size-4" />
-                ) : (
-                  <IconSun className="text-muted-foreground size-4" />
-                )}
-                <div>
-                  <p className="text-sm font-medium">Appearance</p>
-                  <p className="text-muted-foreground text-xs">
-                    {isDarkMode ? "Dark mode" : "Light mode"}
-                  </p>
-                </div>
+      <Section title="Preferences" description="Saved in this browser only.">
+        <Card className="gap-0 divide-y py-0">
+          <SettingRow
+            icon={resolvedTheme === "dark" ? <IconMoon className="size-5" /> : <IconSun className="size-5" />}
+            title="Appearance"
+            hint="System follows your computer's setting."
+            action={
+              <div role="radiogroup" aria-label="Appearance" className="bg-muted flex rounded-lg p-1">
+                {THEME_CHOICES.map((choice) => (
+                  <button
+                    key={choice.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === choice.value}
+                    onClick={() => setTheme(choice.value)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                      theme === choice.value
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {choice.icon}
+                    <span className="hidden sm:inline">{choice.label}</span>
+                  </button>
+                ))}
               </div>
-              <Switch
-                checked={isDarkMode}
-                onCheckedChange={(checked) =>
-                  setTheme(checked ? "dark" : "light")
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <IconBell className="text-muted-foreground size-4" />
-                <div>
-                  <p className="text-sm font-medium">Email Notifications</p>
-                  <p className="text-muted-foreground text-xs">
-                    Receive updates and alerts by email
-                  </p>
-                </div>
-              </div>
+            }
+          />
+          <SettingRow
+            icon={<IconBell className="size-5" />}
+            title="Browser notifications"
+            hint="Pop-up alerts on this computer for admin notifications, even when the admin is in another tab."
+            action={
               <Switch
                 checked={notificationsEnabled}
-                onCheckedChange={(checked) =>
-                  checked ? enableNotifications() : disableNotifications()
-                }
+                onCheckedChange={(checked) => (checked ? enableNotifications() : disableNotifications())}
               />
-            </div>
-          </CardContent>
+            }
+          />
         </Card>
-      </div>
+      </Section>
     </div>
+  );
+}
+
+function Field({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-muted-foreground text-xs font-medium">{label}</span>
+      {children}
+    </label>
   );
 }
