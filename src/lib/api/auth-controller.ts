@@ -39,6 +39,20 @@ export type QrSignInRequest = {
   };
 };
 
+/** A phone linked to approve QR sign-ins (90 days, or until removed). */
+export type LinkedPhone = {
+  id: string;
+  browser: string | null;
+  os: string | null;
+  country: string | null;
+  city: string | null;
+  linkedAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  /** The phone this page is open on. */
+  current: boolean;
+};
+
 export type SendOTPResponse = {
   success: boolean;
   message?: string;
@@ -172,9 +186,10 @@ export class AdminAuthController extends AdminBaseController {
     }
   }
 
-  // The three calls of the phone's approval page rethrow the ApiError as is:
-  // handleError would turn it into a plain Error and drop the status the page
-  // reads (401 sign in first, 403 two-step sign-in off, 404 expired).
+  // The phone's approval page calls rethrow the ApiError as is: handleError
+  // would turn it into a plain Error and drop the status the page reads
+  // (403 phone not linked or two-step sign-in off, 404 expired, 409 too many
+  // phones).
 
   async confirmQrSessionFromPhone(
     sessionId: string,
@@ -189,6 +204,19 @@ export class AdminAuthController extends AdminBaseController {
 
   async refuseQrSession(sessionId: string): Promise<{ success: boolean }> {
     return this.post("/auth/admin/qr/refuse", { sessionId });
+  }
+
+  async listLinkedPhones(): Promise<{ phones: LinkedPhone[] }> {
+    return this.get("/auth/admin/phones");
+  }
+
+  /** Links the phone this page is open on; it can then approve QR sign-ins. */
+  async linkThisPhone(): Promise<{ phones: LinkedPhone[] }> {
+    return this.post("/auth/admin/phones/link", {});
+  }
+
+  async removeLinkedPhone(phoneId: string): Promise<{ phones: LinkedPhone[] }> {
+    return this.delete(`/auth/admin/phones/${encodeURIComponent(phoneId)}`);
   }
 }
 
@@ -210,4 +238,7 @@ export const {
   confirmQrSessionFromPhone,
   describeQrSession,
   refuseQrSession,
+  listLinkedPhones,
+  linkThisPhone,
+  removeLinkedPhone,
 } = controller;

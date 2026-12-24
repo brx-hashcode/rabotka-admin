@@ -42,7 +42,7 @@ const POLL_MS = 4000;
 
 const STEPS = [
   "Open your phone's camera and scan this code.",
-  "On the page that opens, check it names this browser, then tap Approve. Sign in there first if asked.",
+  "On the page that opens, check it names this browser, then tap Approve. The first time, sign in there and link the phone.",
   "Come back here and enter the code from your code app.",
 ] as const;
 
@@ -197,7 +197,7 @@ export function QrLoginDialog({ open, onOpenChange, onTotpRequired }: Readonly<P
   const description =
     phase === "refused"
       ? "Your phone refused this sign-in. Nothing was signed in."
-      : "Approve this sign-in from a phone that's already signed in to the Rabotka admin.";
+      : "Approve this sign-in from a phone linked to your Rabotka admin account.";
 
   return (
     <Dialog open={open} onOpenChange={locked ? undefined : onOpenChange}>
