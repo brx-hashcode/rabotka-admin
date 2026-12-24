@@ -22,9 +22,21 @@ export type Admin = {
   firstName: string;
   lastName: string;
   role: AdminRole;
-  phonePairedAt: string | null;
-  phoneName: string | null;
   totpEnabled: boolean;
+};
+
+/** A QR sign-in waiting on the computer, as the approving phone sees it. */
+export type QrSignInRequest = {
+  status: "pending" | "confirmed" | "refused";
+  expiresIn: number;
+  requestedAt: string;
+  requester: {
+    browser: string | null;
+    os: string | null;
+    ip: string | null;
+    country: string | null;
+    city: string | null;
+  };
 };
 
 export type SendOTPResponse = {
@@ -142,7 +154,7 @@ export class AdminAuthController extends AdminBaseController {
 
   async pollQrSession(
     sessionId: string,
-  ): Promise<{ status: "pending" | "confirmed" | "expired" }> {
+  ): Promise<{ status: "pending" | "confirmed" | "refused" | "expired" }> {
     try {
       return await this.get(`/auth/admin/qr/poll/${sessionId}`);
     } catch (error) {
@@ -160,49 +172,23 @@ export class AdminAuthController extends AdminBaseController {
     }
   }
 
+  // The three calls of the phone's approval page rethrow the ApiError as is:
+  // handleError would turn it into a plain Error and drop the status the page
+  // reads (401 sign in first, 403 two-step sign-in off, 404 expired).
+
   async confirmQrSessionFromPhone(
     sessionId: string,
   ): Promise<{ success: boolean }> {
-    try {
-      return await this.post("/auth/admin/qr/confirm", { sessionId });
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+    return this.post("/auth/admin/qr/confirm", { sessionId });
   }
 
-  async unpairPhone(): Promise<{ success: boolean }> {
-    try {
-      return await this.delete("/auth/admin/phone/pair");
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+  /** Who opened this QR sign-in, for the phone about to approve it. */
+  async describeQrSession(sessionId: string): Promise<QrSignInRequest> {
+    return this.get(`/auth/admin/qr/request/${encodeURIComponent(sessionId)}`);
   }
 
-  async generatePhonePairingOtp(phoneName: string): Promise<{
-    otp: string;
-    expiresIn: number;
-    userId: string;
-  }> {
-    try {
-      return await this.post("/auth/admin/phone/pair/generate", { phoneName });
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
-  }
-
-  async verifyPhonePairingOtp(
-    userId: string,
-    otp: string,
-  ): Promise<{ success: boolean }> {
-    try {
-      return await this.post("/auth/admin/phone/pair/verify", { userId, otp });
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+  async refuseQrSession(sessionId: string): Promise<{ success: boolean }> {
+    return this.post("/auth/admin/qr/refuse", { sessionId });
   }
 }
 
@@ -222,7 +208,6 @@ export const {
   pollQrSession,
   consumeQrSession,
   confirmQrSessionFromPhone,
-  unpairPhone,
-  generatePhonePairingOtp,
-  verifyPhonePairingOtp,
+  describeQrSession,
+  refuseQrSession,
 } = controller;

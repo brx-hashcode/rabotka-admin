@@ -46,8 +46,6 @@ const AUTH_ESTABLISHMENT_PATHS: ReadonlySet<string> = new Set([
   "/auth/admin/totp/disable",
   "/auth/admin/qr/init",
   "/auth/admin/qr/consume",
-  "/auth/admin/qr/confirm",
-  "/auth/admin/phone/pair/verify",
 ]);
 
 
