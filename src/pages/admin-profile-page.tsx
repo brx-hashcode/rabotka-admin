@@ -24,6 +24,7 @@ import { totpSetup, totpEnable, totpDisable } from "#/lib/api/auth-controller";
 import { friendlyError } from "#/lib/api/friendly-error";
 import { TEAM_ROLE_LABELS, labelOf } from "#/lib/status-labels";
 import { cn } from "#/lib/utils";
+import { LinkedPhones } from "#/features/auth/components/linked-phones";
 
 /** One block of settings: what it is on the left, its controls on the right. */
 function Section({
@@ -257,27 +258,11 @@ function SecurityCard({ totpEnabled, onChanged }: Readonly<{ totpEnabled: boolea
         badge={<StatusBadge on={totpEnabled} onLabel="Available" offLabel="Needs two-step sign-in" />}
         hint={
           totpEnabled
-            ? "Any phone where you're signed in to the admin can approve your sign-ins. There's nothing to link."
-            : "Turn on two-step sign-in above to approve sign-ins from a phone where you're signed in to the admin."
+            ? "On the sign-in page, choose « Sign in with QR code » and scan it with a linked phone. Tap Approve there, then enter your code-app code on the computer."
+            : "Turn on two-step sign-in above, then link a phone to approve your sign-ins with it."
         }
       >
-        {totpEnabled && (
-          <ol className="text-muted-foreground flex flex-col gap-2 text-sm">
-            {[
-              "To use a phone, open the admin in its browser and sign in as usual, once.",
-              "On a computer, choose « Sign in with QR code » on the sign-in page and scan it with that phone.",
-              "Check the phone names the right browser, tap Approve, then enter your code-app code on the computer.",
-            ].map((step, i) => (
-              <li key={step} className="flex gap-3">
-                <span className="bg-muted text-foreground flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium">
-                  {i + 1}
-                </span>
-                {step}
-              </li>
-            ))}
-            <li className="pl-8 text-xs">To stop a phone approving, sign out of the admin on it.</li>
-          </ol>
-        )}
+        <LinkedPhones totpEnabled={totpEnabled} />
       </SettingRow>
     </Card>
   );
