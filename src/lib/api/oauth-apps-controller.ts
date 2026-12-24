@@ -56,7 +56,63 @@ export type OAuthApp = {
   userCount: number;
   /** Most recent token exchange across those consents, or null if never used. */
   lastUsedAt: string | null;
+  /**
+   * The prepaid wallet, in FCFA. Optional: an older API does not send it, and
+   * the card then shows no balance rather than a false 0.
+   */
+  balance?: number;
   createdAt: string;
+};
+
+/** A paid partner service, as the API keys it. */
+export type PartnerServiceSlug = "login" | "otp" | "kyc" | "worker_contact";
+
+export type PartnerWalletEntryKind =
+  | "TOP_UP"
+  | "ADJUSTMENT"
+  | "CHARGE"
+  | "REFUND";
+
+export type PartnerWalletEntry = {
+  id: string;
+  kind: PartnerWalletEntryKind;
+  service: PartnerServiceSlug | null;
+  /** Signed FCFA: positive into the wallet, negative out of it. */
+  amount: number;
+  balanceAfter: number;
+  note: string | null;
+  referenceType: string | null;
+  referenceId: string | null;
+  /** The admin who credited or adjusted; null for charges and refunds. */
+  createdBy: string | null;
+  createdAt: string;
+};
+
+/** Everything the wallet panel shows. Every figure is computed by the API. */
+export type PartnerWallet = {
+  appId: string;
+  isSandbox: boolean;
+  balance: number;
+  currency: "XAF";
+  /** Charges minus refunds over the last 30 days. */
+  spent30d: number;
+  prices: Record<
+    PartnerServiceSlug,
+    { global: number; override: number | null; effective: number }
+  >;
+  entries: {
+    data: PartnerWalletEntry[];
+    total: number;
+    page: number;
+    limit: number;
+  };
+};
+
+export type CreditPartnerWalletPayload = {
+  /** Whole FCFA; positive for a top-up, signed for an adjustment. */
+  amount: number;
+  kind: "TOP_UP" | "ADJUSTMENT";
+  note?: string;
 };
 
 /** The two sandbox users and their fixed code, as the API publishes them. */
@@ -114,7 +170,12 @@ export type PartnerApiCallKind =
   | "USERINFO"
   | "REVOKE"
   | "IDENTITY_CHECK_CREATE"
-  | "IDENTITY_CHECK_READ";
+  | "IDENTITY_CHECK_READ"
+  | "OTP_SEND"
+  | "OTP_VERIFY"
+  | "WORKERS_LIST"
+  | "WORKER_VIEW"
+  | "WORKER_CONTACT";
 
 /** A partner app's activity figures, for the Stats drawer. */
 export type OAuthAppStats = {
@@ -128,8 +189,27 @@ export type OAuthAppStats = {
   connectedPeople: number;
   verifiedConnected: number;
   verifiedByCheck: number;
+  /**
+   * From the request log, which keeps 90 days. Optional, like `balance`: an
+   * older API does not send these, and the cards then show a dash.
+   */
+  otp?: { sent: number; verified: number };
+  workers?: {
+    /** List calls answered (90 days). */
+    searches: number;
+    /** Profile reads answered (90 days). */
+    profilesViewed: number;
+    /** Contacts the app holds, kept for good. */
+    contacts: number;
+  };
   /** One row per day, oldest first, for the last 30 days. */
-  timeline: { date: string; signIns: number; identityChecks: number }[];
+  timeline: {
+    date: string;
+    signIns: number;
+    identityChecks: number;
+    otpSent?: number;
+    contacts?: number;
+  }[];
 };
 
 /**
@@ -261,6 +341,42 @@ class OAuthAppsController extends AdminBaseController {
     return this.get<OAuthAppRequestPage>(url);
   }
 
+  async wallet(
+    id: string,
+    params: { page: number; limit: number },
+  ): Promise<PartnerWallet> {
+    const search = new URLSearchParams({
+      page: String(params.page),
+      limit: String(params.limit),
+    });
+    const url = this.createURL(`/admin/oauth-apps/${id}/wallet`, search);
+    return this.get<PartnerWallet>(url);
+  }
+
+  /** Returns the wallet as it now is. */
+  async creditWallet(
+    id: string,
+    payload: CreditPartnerWalletPayload,
+  ): Promise<PartnerWallet> {
+    const url = this.createURL(
+      `/admin/oauth-apps/${id}/wallet/credit`,
+      new URLSearchParams(),
+    );
+    return this.post<PartnerWallet>(url, payload);
+  }
+
+  /** `null` for a service clears its override. Returns the wallet. */
+  async updatePrices(
+    id: string,
+    prices: Partial<Record<PartnerServiceSlug, number | null>>,
+  ): Promise<PartnerWallet> {
+    const url = this.createURL(
+      `/admin/oauth-apps/${id}/prices`,
+      new URLSearchParams(),
+    );
+    return this.patch<PartnerWallet>(url, { prices });
+  }
+
   async remove(id: string): Promise<{ success: boolean }> {
     const url = this.createURL(
       `/admin/oauth-apps/${id}`,
@@ -287,3 +403,6 @@ export const reactivateOAuthApp = controller.reactivate.bind(controller);
 export const deleteOAuthApp = controller.remove.bind(controller);
 export const getOAuthAppStats = controller.stats.bind(controller);
 export const listOAuthAppRequests = controller.requests.bind(controller);
+export const getPartnerWallet = controller.wallet.bind(controller);
+export const creditPartnerWallet = controller.creditWallet.bind(controller);
+export const updatePartnerPrices = controller.updatePrices.bind(controller);

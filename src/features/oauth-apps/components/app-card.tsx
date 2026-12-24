@@ -5,13 +5,16 @@ import { format } from "date-fns";
 import {
   ChartColumn,
   Copy,
+  History,
   KeyRound,
+  MessageSquareLock,
   MoreHorizontal,
   Pause,
   Play,
   ShieldCheck,
   Trash2,
   Users,
+  Wallet,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -46,7 +49,16 @@ import { httpStatusOf } from "#/lib/auth/session";
 import { scopeLabel } from "../scopes";
 import { IDENTITY_CHECK_SCOPE, hasIdentityCheck } from "../identity-check";
 import { IdentityCheckDialog } from "./identity-check-dialog";
+import { ServiceSwitchDialog } from "./service-switch-dialog";
+import {
+  OTP_SCOPE,
+  WORKERS_SCOPE,
+  type PartnerServiceScope,
+} from "../partner-services";
 import { AppStatsSheet } from "./app-stats-sheet";
+import { AppWalletSheet } from "./app-wallet-sheet";
+import { CreditPartnerWalletDialog } from "./credit-partner-wallet-dialog";
+import { formatFcfa } from "#/lib/api/business-plans-controller";
 
 type AppCardProps = {
   app: OAuthApp;
@@ -58,7 +70,12 @@ export function AppCard({ app, onSecretMinted }: Readonly<AppCardProps>) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rotateOpen, setRotateOpen] = useState(false);
   const [identityCheckOpen, setIdentityCheckOpen] = useState(false);
+  const [serviceOpen, setServiceOpen] = useState<PartnerServiceScope | null>(
+    null,
+  );
   const [statsOpen, setStatsOpen] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [creditOpen, setCreditOpen] = useState(false);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ["admin", "oauth-apps"] });
@@ -152,9 +169,21 @@ export function AppCard({ app, onSecretMinted }: Readonly<AppCardProps>) {
                 <ChartColumn className="size-4" />
                 Stats
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setWalletOpen(true)}>
+                <Wallet className="size-4" />
+                Wallet
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setIdentityCheckOpen(true)}>
                 <ShieldCheck className="size-4" />
                 Identity check
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setServiceOpen(OTP_SCOPE)}>
+                <MessageSquareLock className="size-4" />
+                OTP codes
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setServiceOpen(WORKERS_SCOPE)}>
+                <Users className="size-4" />
+                Worker directory
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => doToggle()} disabled={isToggling}>
                 {isSuspended ? (
@@ -180,6 +209,41 @@ export function AppCard({ app, onSecretMinted }: Readonly<AppCardProps>) {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {app.balance !== undefined && (
+          <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-md px-3 py-2">
+            <button
+              type="button"
+              className="text-left"
+              onClick={() => setWalletOpen(true)}
+            >
+              <span className="text-muted-foreground block text-xs">
+                Balance
+              </span>
+              <span className="font-semibold tabular-nums">
+                {formatFcfa(app.balance)}
+              </span>
+            </button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setWalletOpen(true)}
+              >
+                <History className="size-4" />
+                History
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setCreditOpen(true)}
+              >
+                <Wallet className="size-4" />
+                Add credit
+              </Button>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-2">
           <CopyableRow label="App ID" value={app.clientId} />
@@ -242,10 +306,27 @@ export function AppCard({ app, onSecretMinted }: Readonly<AppCardProps>) {
 
       <AppStatsSheet app={app} open={statsOpen} onOpenChange={setStatsOpen} />
 
+      <AppWalletSheet app={app} open={walletOpen} onOpenChange={setWalletOpen} />
+
+      <CreditPartnerWalletDialog
+        app={app}
+        open={creditOpen}
+        onOpenChange={setCreditOpen}
+        onShowHistory={() => setWalletOpen(true)}
+      />
+
       <IdentityCheckDialog
         app={app}
         open={identityCheckOpen}
         onOpenChange={setIdentityCheckOpen}
+      />
+
+      <ServiceSwitchDialog
+        app={app}
+        scope={serviceOpen}
+        onOpenChange={(open) => {
+          if (!open) setServiceOpen(null);
+        }}
       />
 
       <AlertDialog open={rotateOpen} onOpenChange={setRotateOpen}>

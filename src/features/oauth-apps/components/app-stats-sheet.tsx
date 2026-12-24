@@ -12,16 +12,16 @@ import {
   XAxis,
 } from "recharts";
 import {
-  BadgeCheck,
   ChevronFirst,
   ChevronLast,
   ChevronLeft,
   ChevronRight,
   Download,
   LogIn,
+  MessageSquareLock,
   ShieldCheck,
-  UserCheck,
   Users,
+  Wallet,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -64,7 +64,10 @@ import {
 import {
   useOAuthAppRequests,
   useOAuthAppStats,
+  usePartnerWallet,
 } from "#/hooks/use-oauth-app-activity";
+import { formatFcfa } from "#/lib/api/business-plans-controller";
+import { cn } from "#/lib/utils";
 import type {
   OAuthApp,
   OAuthAppRequest,
@@ -80,6 +83,8 @@ import {
   formatDuration,
   outcomeLabel,
 } from "../activity-labels";
+import { IDENTITY_CHECK_SCOPE } from "../identity-check";
+import { OTP_SCOPE, WORKERS_SCOPE, hasScope } from "../partner-services";
 
 type Props = {
   open: boolean;
@@ -93,7 +98,16 @@ const PAGE_SIZES = [10, 20, 50];
 const timelineConfig = {
   signIns: { label: "Sign-ins", color: "var(--chart-1)" },
   identityChecks: { label: "Identity checks", color: "var(--chart-2)" },
+  otpSent: { label: "Codes sent", color: "var(--chart-3)" },
+  contacts: { label: "Contacts taken", color: "var(--chart-4)" },
 } satisfies ChartConfig;
+
+const TIMELINE_SERIES = [
+  "signIns",
+  "identityChecks",
+  "otpSent",
+  "contacts",
+] as const;
 
 const gaugeConfig = {
   approved: { label: "Approved", color: "var(--chart-2)" },
@@ -111,54 +125,130 @@ function formatDateTime(value: string) {
   }
 }
 
-function StatCard({
+type Metric = {
+  label: string;
+  /** null while loading. */
+  value: number | null;
+  /** Shown as a share, e.g. 80 % — null when there is nothing to divide. */
+  percent?: boolean;
+  hint?: string;
+};
+
+/** "80 %" of `part / whole`, or null when `whole` is 0 or still loading. */
+function share(part: number | undefined, whole: number | undefined) {
+  if (part === undefined || whole === undefined) return null;
+  return whole > 0 ? Math.round((part / whole) * 100) : null;
+}
+
+/**
+ * One partner service: its name, whether this app has it switched on, and
+ * three figures side by side. A service the app does not have stays on the
+ * sheet, dimmed, so every app's sheet reads the same way.
+ */
+function ServiceStats({
   title,
-  value,
   description,
   icon,
-  iconClassName,
+  enabled,
+  loading,
+  metrics,
 }: Readonly<{
   title: string;
-  value: number | null;
   description: string;
   icon: ReactNode;
-  iconClassName: string;
+  enabled: boolean;
+  loading: boolean;
+  metrics: readonly Metric[];
 }>) {
   return (
-    <div className="bg-card shadow-soft rounded-lg p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground text-xs font-medium">{title}</p>
-        <span
-          className={`inline-flex size-7 shrink-0 items-center justify-center rounded-md ${iconClassName}`}
-        >
+    <section className="bg-card shadow-soft overflow-hidden rounded-lg">
+      <header className="flex items-center gap-3 px-4 pt-4 pb-3">
+        <span className="bg-muted text-foreground inline-flex size-9 shrink-0 items-center justify-center rounded-md">
           {icon}
         </span>
-      </div>
-      {value === null ? (
-        <Skeleton className="mt-2 h-8 w-16" />
-      ) : (
-        <p className="mt-2 text-2xl font-semibold tabular-nums">
-          {value.toLocaleString()}
-        </p>
-      )}
-      <p className="text-muted-foreground mt-1 text-xs">{description}</p>
-    </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-sm font-semibold">{title}</h3>
+          <p className="text-muted-foreground truncate text-xs">
+            {description}
+          </p>
+        </div>
+        {!enabled && (
+          <Badge variant="secondary" className="shrink-0 font-normal">
+            Not enabled
+          </Badge>
+        )}
+      </header>
+      <dl
+        className={cn(
+          "grid grid-cols-3 divide-x border-t",
+          !enabled && "opacity-50",
+        )}
+      >
+        {metrics.map((metric) => (
+          <div key={metric.label} className="min-w-0 px-4 py-3">
+            <dt className="text-muted-foreground truncate text-xs">
+              {metric.label}
+            </dt>
+            <dd className="mt-1">
+              {loading ? (
+                <Skeleton className="h-7 w-14" />
+              ) : (
+                <span className="text-2xl font-semibold tabular-nums">
+                  {metric.value === null
+                    ? "—"
+                    : metric.percent
+                      ? `${metric.value} %`
+                      : metric.value.toLocaleString()}
+                </span>
+              )}
+            </dd>
+            {metric.hint && (
+              <p
+                className="text-muted-foreground mt-0.5 truncate text-xs"
+                title={metric.hint}
+              >
+                {metric.hint}
+              </p>
+            )}
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
-/** A titled group of cards: one per product (sign-in, identity check). */
-function CardGroup({
-  title,
-  description,
-  children,
-}: Readonly<{ title: string; description: string; children: ReactNode }>) {
+/** The wallet line above the services: what is left and what went out. */
+function WalletSummary({ app, open }: Readonly<{ app: OAuthApp; open: boolean }>) {
+  const wallet = usePartnerWallet(app.id, { page: 1, limit: 1 }, open);
+  const data = wallet.data;
+  if (wallet.isError) return null;
+
+  const figures = [
+    { label: "Balance", value: data?.balance },
+    { label: "Spent, last 30 days", value: data?.spent30d },
+  ];
   return (
-    <section className="bg-muted/40 space-y-3 rounded-lg p-3">
-      <div className="px-1">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <p className="text-muted-foreground text-xs">{description}</p>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{children}</div>
+    <section className="bg-card shadow-soft flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg px-4 py-3">
+      <span className="bg-muted text-foreground inline-flex size-9 shrink-0 items-center justify-center rounded-md">
+        <Wallet className="size-4" />
+      </span>
+      {figures.map((figure) => (
+        <div key={figure.label}>
+          <p className="text-muted-foreground text-xs">{figure.label}</p>
+          {figure.value === undefined ? (
+            <Skeleton className="mt-1 h-6 w-24" />
+          ) : (
+            <p className="text-lg font-semibold tabular-nums">
+              {formatFcfa(figure.value)}
+            </p>
+          )}
+        </div>
+      ))}
+      {data?.isSandbox && (
+        <p className="text-muted-foreground ml-auto text-xs">
+          Sandbox app: every call is free.
+        </p>
+      )}
     </section>
   );
 }
@@ -518,68 +608,117 @@ export function AppStatsSheet({ open, onOpenChange, app }: Readonly<Props>) {
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <CardGroup
-                title="Login with Rabotka"
-                description="People signing in to this app with their Rabotka account."
-              >
-                <StatCard
-                  title="Sign-ins"
-                  value={data?.signIns ?? null}
-                  description="Completed sign-ins"
-                  icon={<LogIn className="size-3.5" />}
-                  iconClassName="bg-blue-500/10 text-blue-500"
-                />
-                <StatCard
-                  title="People signed in"
-                  value={data?.connectedPeople ?? null}
-                  description="Currently connected"
-                  icon={<Users className="size-3.5" />}
-                  iconClassName="bg-amber-500/10 text-amber-600"
-                />
-                <StatCard
-                  title="Verified"
-                  value={data?.verifiedConnected ?? null}
-                  description="Of those, identity checked by our team"
-                  icon={<UserCheck className="size-3.5" />}
-                  iconClassName="bg-emerald-500/10 text-emerald-600"
-                />
-              </CardGroup>
+            <WalletSummary app={app} open={open} />
 
-              <CardGroup
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <ServiceStats
+                title="Login with Rabotka"
+                description="People signing in with their Rabotka account"
+                icon={<LogIn className="size-4" />}
+                enabled={app.redirectUris.length > 0}
+                loading={!data}
+                metrics={[
+                  {
+                    label: "Sign-ins",
+                    value: data?.signIns ?? null,
+                    hint: "Last 90 days",
+                  },
+                  {
+                    label: "Connected",
+                    value: data?.connectedPeople ?? null,
+                    hint: "Signed in right now",
+                  },
+                  {
+                    label: "Verified",
+                    value: data?.verifiedConnected ?? null,
+                    hint:
+                      share(data?.verifiedConnected, data?.connectedPeople) ===
+                      null
+                        ? "Identity checked by us"
+                        : `${share(data?.verifiedConnected, data?.connectedPeople)} % of connected`,
+                  },
+                ]}
+              />
+
+              <ServiceStats
                 title="Identity check (KYC)"
-                description="Requests from this app to confirm who someone is."
-              >
-                <StatCard
-                  title="Requested"
-                  value={data?.identityChecks.total ?? null}
-                  description={
-                    data
-                      ? `${data.identityChecks.pending} waiting for an answer`
-                      : "Sent by this app"
-                  }
-                  icon={<ShieldCheck className="size-3.5" />}
-                  iconClassName="bg-violet-500/10 text-violet-500"
-                />
-                <StatCard
-                  title="Answered"
-                  value={data?.identityChecks.completed ?? null}
-                  description={
-                    data
-                      ? `Approved by the person · ${data.identityChecks.notCompleted} not completed`
-                      : "Approved by the person"
-                  }
-                  icon={<BadgeCheck className="size-3.5" />}
-                  iconClassName="bg-sky-500/10 text-sky-600"
-                />
-                <StatCard
-                  title="Verified"
-                  value={data?.verifiedByCheck ?? null}
-                  description="Approved by someone whose identity we checked"
-                  icon={<UserCheck className="size-3.5" />}
-                  iconClassName="bg-teal-500/10 text-teal-600"
-                />
-              </CardGroup>
+                description="Requests to confirm who someone is"
+                icon={<ShieldCheck className="size-4" />}
+                enabled={hasScope(app.allowedScopes, IDENTITY_CHECK_SCOPE)}
+                loading={!data}
+                metrics={[
+                  {
+                    label: "Requested",
+                    value: data?.identityChecks.total ?? null,
+                    hint: data
+                      ? `${data.identityChecks.pending} waiting`
+                      : undefined,
+                  },
+                  {
+                    label: "Approved",
+                    value: data?.identityChecks.completed ?? null,
+                    hint: data
+                      ? `${data.identityChecks.notCompleted} not completed`
+                      : undefined,
+                  },
+                  {
+                    label: "Verified identity",
+                    value: data?.verifiedByCheck ?? null,
+                    hint: "Checked by our team",
+                  },
+                ]}
+              />
+
+              <ServiceStats
+                title="OTP codes"
+                description="WhatsApp codes sent for this app"
+                icon={<MessageSquareLock className="size-4" />}
+                enabled={hasScope(app.allowedScopes, OTP_SCOPE)}
+                loading={!data}
+                metrics={[
+                  {
+                    label: "Codes sent",
+                    value: data?.otp?.sent ?? null,
+                    hint: "Last 90 days",
+                  },
+                  {
+                    label: "Verified",
+                    value: data?.otp?.verified ?? null,
+                    hint: "Right code typed back",
+                  },
+                  {
+                    label: "Success rate",
+                    value: share(data?.otp?.verified, data?.otp?.sent),
+                    percent: true,
+                    hint: "Verified ÷ sent",
+                  },
+                ]}
+              />
+
+              <ServiceStats
+                title="Worker directory"
+                description="Worker searches and contacts taken"
+                icon={<Users className="size-4" />}
+                enabled={hasScope(app.allowedScopes, WORKERS_SCOPE)}
+                loading={!data}
+                metrics={[
+                  {
+                    label: "Searches",
+                    value: data?.workers?.searches ?? null,
+                    hint: "Last 90 days",
+                  },
+                  {
+                    label: "Profiles viewed",
+                    value: data?.workers?.profilesViewed ?? null,
+                    hint: "Last 90 days",
+                  },
+                  {
+                    label: "Contacts taken",
+                    value: data?.workers?.contacts ?? null,
+                    hint: "Each paid once",
+                  },
+                ]}
+              />
             </div>
 
             {stats.isLoading ? (
@@ -593,7 +732,8 @@ export function AppStatsSheet({ open, onOpenChange, app }: Readonly<Props>) {
                   <div>
                     <h3 className="font-semibold">Activity (last 30 days)</h3>
                     <p className="text-muted-foreground text-sm">
-                      Sign-ins and identity checks per day.
+                      Sign-ins, identity checks, codes sent and contacts
+                      taken per day.
                     </p>
                   </div>
                   <ChartContainer
@@ -622,20 +762,16 @@ export function AppStatsSheet({ open, onOpenChange, app }: Readonly<Props>) {
                         cursor={false}
                         content={<ChartTooltipContent />}
                       />
-                      <Line
-                        dataKey="signIns"
-                        type="monotone"
-                        stroke="var(--color-signIns)"
-                        strokeWidth={2}
-                        dot={false}
-                      />
-                      <Line
-                        dataKey="identityChecks"
-                        type="monotone"
-                        stroke="var(--color-identityChecks)"
-                        strokeWidth={2}
-                        dot={false}
-                      />
+                      {TIMELINE_SERIES.map((series) => (
+                        <Line
+                          key={series}
+                          dataKey={series}
+                          type="monotone"
+                          stroke={`var(--color-${series})`}
+                          strokeWidth={2}
+                          dot={false}
+                        />
+                      ))}
                     </LineChart>
                   </ChartContainer>
                 </section>
@@ -771,6 +907,11 @@ function summaryRows(app: OAuthApp, data: OAuthAppStats): (string | number)[][] 
     ["People signed in", data.connectedPeople],
     ["Verified people signed in", data.verifiedConnected],
     ["Identity checks verified", data.verifiedByCheck],
+    ["OTP codes sent (90 days)", data.otp?.sent ?? ""],
+    ["OTP codes verified (90 days)", data.otp?.verified ?? ""],
+    ["Worker searches (90 days)", data.workers?.searches ?? ""],
+    ["Worker profiles viewed (90 days)", data.workers?.profilesViewed ?? ""],
+    ["Worker contacts taken", data.workers?.contacts ?? ""],
   ];
 }
 

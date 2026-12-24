@@ -10,6 +10,11 @@ export const CALL_LABELS: Record<PartnerApiCallKind, string> = {
   REVOKE: "Sign-in cancelled by the app",
   IDENTITY_CHECK_CREATE: "Identity check requested",
   IDENTITY_CHECK_READ: "Identity check result read",
+  OTP_SEND: "Code sent",
+  OTP_VERIFY: "Code checked",
+  WORKERS_LIST: "Workers listed",
+  WORKER_VIEW: "Worker profile viewed",
+  WORKER_CONTACT: "Worker contact taken",
 };
 
 export const CALL_KIND_OPTIONS = (
@@ -28,6 +33,10 @@ const OUTCOME_LABELS: Record<string, string> = {
   rate_limited: "Too many requests at once",
   idempotency_conflict: "Same request key used for another number",
   server_error: "Problem on Rabotka's side",
+  insufficient_balance: "Balance too low to pay for it",
+  service_not_enabled: "This service is turned off for this app",
+  otp_send_failed: "WhatsApp refused the code (not charged)",
+  invalid_category: "Unknown trade",
 };
 
 export function callLabel(kind: PartnerApiCallKind): string {
@@ -101,6 +110,47 @@ export function describeRequest(item: OAuthAppRequest): string {
       }
       break;
     }
+    case "OTP_SEND": {
+      const phone = str(request.phone);
+      if (phone) parts.push(`Phone ${phone}`);
+      break;
+    }
+    case "OTP_VERIFY": {
+      if (response.valid === true) parts.push("Right code");
+      else if (response.valid === false) {
+        parts.push(
+          response.reason === "expired"
+            ? "Code expired or used up"
+            : "Wrong code",
+        );
+      }
+      break;
+    }
+    case "WORKERS_LIST": {
+      const where = [str(request.category), str(request.city), str(request.country)]
+        .filter(Boolean)
+        .join(", ");
+      if (where) parts.push(where);
+      if (typeof response.returned === "number") {
+        parts.push(
+          `${response.returned} shown${
+            typeof response.total === "number" ? ` of ${response.total}` : ""
+          }`,
+        );
+      }
+      break;
+    }
+    case "WORKER_VIEW": {
+      if (typeof response.portfolio_items === "number") {
+        parts.push(`${response.portfolio_items} portfolio item${response.portfolio_items === 1 ? "" : "s"}`);
+      }
+      break;
+    }
+    case "WORKER_CONTACT": {
+      if (response.already_revealed === true) parts.push("Already held, free");
+      else if (response.already_revealed === false) parts.push("First time, charged");
+      break;
+    }
     case "REVOKE":
       break;
   }
@@ -115,6 +165,18 @@ const DETAIL_LABELS: Record<string, string> = {
   fields_sent: "Details given",
   reference: "Their reference",
   check_id: "Request ID",
+  otp_id: "Code ID",
+  category: "Trade",
+  country: "Country",
+  city: "City",
+  page: "Page",
+  returned: "Shown",
+  total: "Total",
+  worker_id: "Worker ID",
+  already_revealed: "Already held",
+  portfolio_items: "Portfolio items",
+  valid: "Right code",
+  reason: "Why not",
   grant_type: "Sign-in type",
   redirect_uri: "Return address",
   token_type_hint: "Access type",
@@ -129,7 +191,13 @@ const DETAIL_LABELS: Record<string, string> = {
 };
 
 /** Codes and ids read better in monospace; everything else is prose. */
-const MONO_KEYS = new Set(["check_id", "error", "redirect_uri"]);
+const MONO_KEYS = new Set([
+  "check_id",
+  "otp_id",
+  "worker_id",
+  "error",
+  "redirect_uri",
+]);
 
 const RECOMMENDATION_LABELS: Record<string, string> = {
   accept: "Accept",
