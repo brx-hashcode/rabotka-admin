@@ -111,8 +111,6 @@ describe("isAuthEstablishmentPath", () => {
     "/auth/admin/totp/disable",
     "/auth/admin/qr/init",
     "/auth/admin/qr/consume",
-    "/auth/admin/qr/confirm",
-    "/auth/admin/phone/pair/verify",
   ])("allows %s in both prefix flavours", (path) => {
     expect(isAuthEstablishmentPath(path)).toBe(true);
     expect(isAuthEstablishmentPath(`/api/v1${path}`)).toBe(true);
@@ -127,8 +125,8 @@ describe("isAuthEstablishmentPath", () => {
     ["/auth/admin/me", "the original gate — 401 here is expiry"],
     ["/auth/admin/logout", "401 here is expiry"],
     ["/auth/admin/totp/setup", "guarded, no user-supplied code — expiry"],
-    ["/auth/admin/phone/pair", "guarded — expiry"],
-    ["/auth/admin/phone/pair/generate", "guarded — expiry"],
+    ["/auth/admin/qr/confirm", "approved from a signed-in phone — expiry"],
+    ["/auth/admin/qr/refuse", "refused from a signed-in phone — expiry"],
     ["/admin/profiles", "an ordinary admin request"],
     ["/auth/admin/qr/poll", "bare, without a session id, is not a route"],
     ["/auth/admin/verify-otpX", "near-miss must not match"],
@@ -138,8 +136,8 @@ describe("isAuthEstablishmentPath", () => {
   });
 
   it("holds no wildcards", () => {
-    // Matching is exact on purpose: a /auth/admin/phone/pair* wildcard would
-    // swallow two endpoints whose 401 is a genuine expiry.
+    // Matching is exact on purpose: a /auth/admin/qr/* wildcard would
+    // swallow the phone's confirm and refuse, whose 401 is a genuine expiry.
     for (const path of authEstablishmentPathsForTest.exact) {
       expect(path).not.toContain("*");
       expect(path.endsWith("/")).toBe(false);

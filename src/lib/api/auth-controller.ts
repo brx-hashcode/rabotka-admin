@@ -22,9 +22,35 @@ export type Admin = {
   firstName: string;
   lastName: string;
   role: AdminRole;
-  phonePairedAt: string | null;
-  phoneName: string | null;
   totpEnabled: boolean;
+};
+
+/** A QR sign-in waiting on the computer, as the approving phone sees it. */
+export type QrSignInRequest = {
+  status: "pending" | "confirmed" | "refused";
+  expiresIn: number;
+  requestedAt: string;
+  requester: {
+    browser: string | null;
+    os: string | null;
+    ip: string | null;
+    country: string | null;
+    city: string | null;
+  };
+};
+
+/** A phone linked to approve QR sign-ins (90 days, or until removed). */
+export type LinkedPhone = {
+  id: string;
+  browser: string | null;
+  os: string | null;
+  country: string | null;
+  city: string | null;
+  linkedAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+  /** The phone this page is open on. */
+  current: boolean;
 };
 
 export type SendOTPResponse = {
@@ -142,7 +168,7 @@ export class AdminAuthController extends AdminBaseController {
 
   async pollQrSession(
     sessionId: string,
-  ): Promise<{ status: "pending" | "confirmed" | "expired" }> {
+  ): Promise<{ status: "pending" | "confirmed" | "refused" | "expired" }> {
     try {
       return await this.get(`/auth/admin/qr/poll/${sessionId}`);
     } catch (error) {
@@ -160,49 +186,37 @@ export class AdminAuthController extends AdminBaseController {
     }
   }
 
+  // The phone's approval page calls rethrow the ApiError as is: handleError
+  // would turn it into a plain Error and drop the status the page reads
+  // (403 phone not linked or two-step sign-in off, 404 expired, 409 too many
+  // phones).
+
   async confirmQrSessionFromPhone(
     sessionId: string,
   ): Promise<{ success: boolean }> {
-    try {
-      return await this.post("/auth/admin/qr/confirm", { sessionId });
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+    return this.post("/auth/admin/qr/confirm", { sessionId });
   }
 
-  async unpairPhone(): Promise<{ success: boolean }> {
-    try {
-      return await this.delete("/auth/admin/phone/pair");
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+  /** Who opened this QR sign-in, for the phone about to approve it. */
+  async describeQrSession(sessionId: string): Promise<QrSignInRequest> {
+    return this.get(`/auth/admin/qr/request/${encodeURIComponent(sessionId)}`);
   }
 
-  async generatePhonePairingOtp(phoneName: string): Promise<{
-    otp: string;
-    expiresIn: number;
-    userId: string;
-  }> {
-    try {
-      return await this.post("/auth/admin/phone/pair/generate", { phoneName });
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+  async refuseQrSession(sessionId: string): Promise<{ success: boolean }> {
+    return this.post("/auth/admin/qr/refuse", { sessionId });
   }
 
-  async verifyPhonePairingOtp(
-    userId: string,
-    otp: string,
-  ): Promise<{ success: boolean }> {
-    try {
-      return await this.post("/auth/admin/phone/pair/verify", { userId, otp });
-    } catch (error) {
-      this.handleError(error);
-      throw error;
-    }
+  async listLinkedPhones(): Promise<{ phones: LinkedPhone[] }> {
+    return this.get("/auth/admin/phones");
+  }
+
+  /** Links the phone this page is open on; it can then approve QR sign-ins. */
+  async linkThisPhone(): Promise<{ phones: LinkedPhone[] }> {
+    return this.post("/auth/admin/phones/link", {});
+  }
+
+  async removeLinkedPhone(phoneId: string): Promise<{ phones: LinkedPhone[] }> {
+    return this.delete(`/auth/admin/phones/${encodeURIComponent(phoneId)}`);
   }
 }
 
@@ -222,7 +236,9 @@ export const {
   pollQrSession,
   consumeQrSession,
   confirmQrSessionFromPhone,
-  unpairPhone,
-  generatePhonePairingOtp,
-  verifyPhonePairingOtp,
+  describeQrSession,
+  refuseQrSession,
+  listLinkedPhones,
+  linkThisPhone,
+  removeLinkedPhone,
 } = controller;

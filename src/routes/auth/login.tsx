@@ -29,10 +29,25 @@ import { getQueryClient } from "#/app/providers";
 import { toast } from "sonner";
 import { friendlyError } from "#/lib/api/friendly-error";
 import { getSafeRedirectTarget } from "#/lib/safe-redirect";
+import { clearPendingTotp, loadPendingTotp, savePendingTotp } from "#/features/auth/pending-totp";
+
+/**
+ * Each step lives in the address, so a reload (a phone browser often reloads
+ * the tab after you switch to your mail or code app) keeps you where you were.
+ */
+type LoginSearch = {
+  redirect?: string;
+  step?: "code" | "totp";
+  email?: string;
+  method?: "qr";
+};
 
 export const Route = createFileRoute("/auth/login")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    redirect: typeof search.redirect === "string" ? search.redirect : "",
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    redirect: typeof search.redirect === "string" && search.redirect ? search.redirect : undefined,
+    step: search.step === "code" || search.step === "totp" ? search.step : undefined,
+    email: typeof search.email === "string" && search.email.includes("@") ? search.email : undefined,
+    method: search.method === "qr" ? "qr" : undefined,
   }),
   beforeLoad: async ({ location }) => {
     try {
@@ -62,12 +77,41 @@ export const Route = createFileRoute("/auth/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { redirect: redirectTarget } = useSearch({ from: "/auth/login" });
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [email, setEmail] = useState("");
-  const [pendingToken, setPendingToken] = useState("");
+  const search = useSearch({ from: "/auth/login" });
+  const redirectTarget = search.redirect ?? "";
+  const email = search.email ?? "";
+  const [pendingToken, setPendingToken] = useState(() => loadPendingTotp() ?? "");
   const [totpCode, setTotpCode] = useState("");
-  const [qrOpen, setQrOpen] = useState(false);
+
+  const step: 1 | 2 | 3 =
+    search.step === "totp" && pendingToken ? 3 : search.step === "code" && email ? 2 : 1;
+  const qrOpen = step === 1 && search.method === "qr";
+
+  function goTo(next: Omit<LoginSearch, "redirect">, replace = false) {
+    void navigate({
+      to: "/auth/login",
+      search: { ...(redirectTarget ? { redirect: redirectTarget } : {}), ...next },
+      replace,
+    });
+  }
+
+  function finish() {
+    clearPendingTotp();
+    const safeTarget = getSafeRedirectTarget(redirectTarget);
+    if (safeTarget) {
+      globalThis.location.assign(safeTarget);
+    } else {
+      void navigate({ to: "/" });
+    }
+  }
+
+  /** Email or QR passed: the code-app step, kept across reloads. */
+  function toTotpStep(token: string) {
+    savePendingTotp(token);
+    setPendingToken(token);
+    setTotpCode("");
+    goTo({ step: "totp" }, true);
+  }
 
   const sendOtp = useSendOtpMutation();
   const verifyOtp = useVerifyOtpMutation();
@@ -76,12 +120,7 @@ function LoginPage() {
     mutationFn: () => totpLogin(pendingToken, totpCode),
     onSuccess: () => {
       toast.success("You're signed in");
-      const safeTarget = getSafeRedirectTarget(redirectTarget);
-      if (safeTarget) {
-        globalThis.location.assign(safeTarget);
-      } else {
-        void navigate({ to: "/" });
-      }
+      finish();
     },
     onError: (error: Error) => {
       toast.error("That code didn't work", {
@@ -92,25 +131,17 @@ function LoginPage() {
 
   async function handleSendOtp(data: { email: string }) {
     await sendOtp.mutateAsync(data.email);
-    setEmail(data.email);
-    setStep(2);
+    goTo({ step: "code", email: data.email });
   }
 
   async function handleVerifyOtp(data: { otp: string }) {
     const result = await verifyOtp.mutateAsync({ email, otp: data.otp });
 
     if (result.totpRequired && result.pendingToken) {
-      setPendingToken(result.pendingToken);
-      setStep(3);
+      toTotpStep(result.pendingToken);
       return;
     }
-
-    const safeTarget = getSafeRedirectTarget(redirectTarget);
-    if (safeTarget) {
-      globalThis.location.assign(safeTarget);
-      return;
-    }
-    void navigate({ to: "/" });
+    finish();
   }
 
   async function handleResend() {
@@ -156,7 +187,7 @@ function LoginPage() {
                 email={email}
                 onSubmit={handleVerifyOtp}
                 onResend={handleResend}
-                onBack={() => setStep(1)}
+                onBack={() => goTo({}, true)}
                 isVerifying={verifyOtp.isPending}
                 isResending={sendOtp.isPending}
                 serverError={
@@ -205,7 +236,12 @@ function LoginPage() {
                   type="button"
                   variant="ghost"
                   className="w-full"
-                  onClick={() => { setStep(1); setPendingToken(""); setTotpCode(""); }}
+                  onClick={() => {
+                    clearPendingTotp();
+                    setPendingToken("");
+                    setTotpCode("");
+                    goTo({}, true);
+                  }}
                 >
                   Back to sign in
                 </Button>
@@ -228,7 +264,7 @@ function LoginPage() {
                   type="button"
                   variant="outline"
                   className="w-full"
-                  onClick={() => setQrOpen(true)}
+                  onClick={() => goTo({ method: "qr" })}
                 >
                   Sign in with QR code
                 </Button>
@@ -238,7 +274,11 @@ function LoginPage() {
         </Card>
       </div>
 
-      <QrLoginDialog open={qrOpen} onOpenChange={setQrOpen} />
+      <QrLoginDialog
+        open={qrOpen}
+        onOpenChange={(open) => goTo(open ? { method: "qr" } : {}, true)}
+        onTotpRequired={toTotpStep}
+      />
     </div>
   );
 }

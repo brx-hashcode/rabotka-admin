@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
-import { Route as AuthPhonePairRouteImport } from './routes/auth/phone-pair'
 import { Route as AuthQrConfirmRouteImport } from './routes/auth/qr-confirm'
 import { Route as AuthenticatedAdsBundlesIndexRouteImport } from './routes/_authenticated/ads-bundles/index'
 import { Route as AuthenticatedAdvertisementsIndexRouteImport } from './routes/_authenticated/advertisements/index'
@@ -69,11 +68,6 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/auth/login',
   path: '/auth/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthPhonePairRoute = AuthPhonePairRouteImport.update({
-  id: '/auth/phone-pair',
-  path: '/auth/phone-pair',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthQrConfirmRoute = AuthQrConfirmRouteImport.update({
@@ -330,7 +324,6 @@ const AuthenticatedWhatsappIndexRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth/login': typeof AuthLoginRoute
-  '/auth/phone-pair': typeof AuthPhonePairRoute
   '/auth/qr-confirm': typeof AuthQrConfirmRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/applications/$applicationId': typeof AuthenticatedApplicationsApplicationIdRoute
@@ -377,7 +370,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
-  '/auth/phone-pair': typeof AuthPhonePairRoute
   '/auth/qr-confirm': typeof AuthQrConfirmRoute
   '/': typeof AuthenticatedIndexRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
@@ -427,7 +419,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth/login': typeof AuthLoginRoute
-  '/auth/phone-pair': typeof AuthPhonePairRoute
   '/auth/qr-confirm': typeof AuthQrConfirmRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
@@ -478,7 +469,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth/login'
-    | '/auth/phone-pair'
     | '/auth/qr-confirm'
     | '/agents/$agentId'
     | '/applications/$applicationId'
@@ -525,7 +515,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth/login'
-    | '/auth/phone-pair'
     | '/auth/qr-confirm'
     | '/'
     | '/agents/$agentId'
@@ -574,7 +563,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/auth/login'
-    | '/auth/phone-pair'
     | '/auth/qr-confirm'
     | '/_authenticated/'
     | '/_authenticated/agents/$agentId'
@@ -624,7 +612,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthLoginRoute: typeof AuthLoginRoute
-  AuthPhonePairRoute: typeof AuthPhonePairRoute
   AuthQrConfirmRoute: typeof AuthQrConfirmRoute
 }
 
@@ -649,13 +636,6 @@ declare module '@tanstack/react-router' {
       path: '/auth/login'
       fullPath: '/auth/login'
       preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/phone-pair': {
-      id: '/auth/phone-pair'
-      path: '/auth/phone-pair'
-      fullPath: '/auth/phone-pair'
-      preLoaderRoute: typeof AuthPhonePairRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/qr-confirm': {
@@ -1068,7 +1048,6 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthLoginRoute: AuthLoginRoute,
-  AuthPhonePairRoute: AuthPhonePairRoute,
   AuthQrConfirmRoute: AuthQrConfirmRoute,
 }
 export const routeTree = rootRouteImport
