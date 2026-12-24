@@ -7,6 +7,7 @@ import {
   IconCloud,
   IconCoin,
   IconDeviceMobileMessage,
+  IconPlugConnected,
   IconRobot,
   IconUsersGroup,
   IconStack2,
@@ -26,6 +27,7 @@ import { AgentsCard } from "./settings/agents-card";
 import { BusinessPlansCard } from "./settings/business-plans-card";
 import { ContactCard } from "./settings/contact-card";
 import { FeesCard } from "./settings/fees-card";
+import { PartnerAppsPricingCard } from "./settings/partner-apps-pricing-card";
 import { MatchingCard } from "./settings/matching-card";
 import { StorageCard } from "./settings/storage-card";
 import { VovaCard } from "./settings/vova-card";
@@ -55,6 +57,12 @@ const GROUPS: Array<{ label: string; sections: Section[] }> = [
     sections: [
       { id: "fees", label: "Fees & penalties", icon: IconCoin, card: <FeesCard /> },
       { id: "business-plans", label: "Business plans", icon: IconStack2, card: <BusinessPlansCard /> },
+      {
+        id: "partner-apps",
+        label: "Partner apps",
+        icon: IconPlugConnected,
+        card: <PartnerAppsPricingCard />,
+      },
     ],
   },
   {

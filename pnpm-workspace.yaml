@@ -18,3 +18,8 @@ overrides:
   # le navigateur engine.io-client utilise le WebSocket natif, pas ws. À retirer
   # quand engine.io-client accepte ws >= 8.23.
   engine.io-client>ws: ^8.23.0
+  # papaparse@5.5.3 <- @cyntler/react-doc-viewer@1.17.1, qui l'épingle en 5.5.3.
+  # CVE-2026-127056 (HIGH) : parsing quadratique des champs entre guillemets,
+  # déni de service sur un CSV piégé. Corrigé en 5.7.1, même majeure. À retirer
+  # quand react-doc-viewer accepte papaparse >= 5.7.1.
+  '@cyntler/react-doc-viewer>papaparse': ^5.7.1

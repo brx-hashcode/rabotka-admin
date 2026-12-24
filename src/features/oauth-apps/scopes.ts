@@ -63,5 +63,7 @@ export const DEFAULT_SCOPES = [
 
 export function scopeLabel(value: string): string {
   if (value === "rabotka:identity_check") return "Identity check";
+  if (value === "rabotka:otp") return "OTP codes";
+  if (value === "rabotka:workers") return "Worker directory";
   return SCOPE_LABELS.find((s) => s.value === value)?.label ?? value;
 }
