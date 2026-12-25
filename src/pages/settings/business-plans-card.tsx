@@ -57,6 +57,7 @@ type FormState = {
   "business.test_suggestions_per_day": string;
   "business.test_cv_weight": string;
   "business.practice_questions": string;
+  "business.practice_questions_paid": string;
   "business.cv_grid_scoring": string;
   "business.ai_signals": string;
   "business.cv_rescore_limit": string;
@@ -81,6 +82,7 @@ const EMPTY: FormState = {
   "business.test_suggestions_per_day": "",
   "business.test_cv_weight": "",
   "business.practice_questions": "",
+  "business.practice_questions_paid": "",
   "business.cv_grid_scoring": "false",
   "business.ai_signals": "false",
   "business.cv_rescore_limit": "",
@@ -376,7 +378,7 @@ export function BusinessPlansCard() {
             </p>
           </div>
           <div className="space-y-1.5">
-            <FieldLabel>Interview practice: questions per session</FieldLabel>
+            <FieldLabel>Interview practice: questions per free session</FieldLabel>
             <Input
               type="number"
               min={3}
@@ -389,6 +391,20 @@ export function BusinessPlansCard() {
               « S&apos;entraîner à l&apos;entretien »: an opening, then the job&apos;s technical questions, past
               situations (STAR), a scenario and the interview classics, then a closing. A session keeps the count it
               started with. 3 to 10.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel>Interview practice: questions per paid session</FieldLabel>
+            <Input
+              type="number"
+              min={3}
+              max={10}
+              value={form["business.practice_questions_paid"]}
+              onChange={(e) => set("business.practice_questions_paid", e.target.value)}
+              placeholder="8"
+            />
+            <p className="text-muted-foreground text-xs">
+              For sessions bought after the free one. Countries without a price always use the free number. 3 to 10.
             </p>
           </div>
           <div className="space-y-1.5">
