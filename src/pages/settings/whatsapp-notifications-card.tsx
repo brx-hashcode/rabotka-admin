@@ -39,6 +39,12 @@ const ESSENTIAL: Toggle[] = [
     hint: "Delivers the other party's phone and email after payment.",
     defaultOn: true,
   },
+  {
+    group: "install_app",
+    label: "Install the app",
+    hint: "Ten minutes after sign-up, with the link to the steps.",
+    defaultOn: true,
+  },
 ];
 
 const OTHERS: Toggle[] = [
